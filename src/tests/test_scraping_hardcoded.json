@@ -1,0 +1,92 @@
+{
+  "home": {
+    "label": "Home",
+    "subcategories": {
+      "food": {
+        "label": "Food",
+        "subcategories": {
+          "fruits_vegetables": {
+            "label": "Fruits & Vegetables",
+            "subcategories": {
+              "fresh_fruits": {
+                "label": "Fresh Fruits",
+                "subcategories": {
+                  "apples": {
+                    "label": "Apples",
+                    "subcategories": {},
+                    "products": [
+                      {
+                        "name": "Red Delicious Apples",
+                        "price": 1.38,
+                        "price_display": "$1.38 est.",
+                        "comparison_prices": [
+                          {
+                            "value": 6.59,
+                            "unit": "/ 1kg"
+                          },
+                          {
+                            "value": 2.99,
+                            "unit": "/ 1lb"
+                          }
+                        ],
+                        "average_weight": "Average weight is 0.21 KG",
+                        "product_number": "20073899001_KG",
+                        "description": "Red Delicious apples have deep-red skin and crisp yellow flesh that can turn soft when cooked. They are best enjoyed fresh, so try snacking on Red Delicious apples with some peanut butter or add slices to a mixed green salad along with toasted walnuts.",
+                        "ingredients": {
+                          "raw": "Red Delicious Apples.",
+                          "items": [
+                            "Red Delicious Apples"
+                          ]
+                        },
+                        "nutrients": {
+                          "per": "Serving Size Per 5 oz (140 g)",
+                          "calories": "70cal",
+                          "macronutrients": {
+                            "fat": {
+                              "total": "0.2g",
+                              "saturates": "0.0g",
+                              "+ trans": "0.0g",
+                              "polyunsaturates": "0.1g"
+                            },
+                            "carbohydrate": {
+                              "total": "19g",
+                              "sugars": "15g",
+                              "fiber": "3g",
+                              "other carbohydrate": "1.4g"
+                            },
+                            "protein": "0.4g",
+                            "potassium": "150mg",
+                            "cholesterol": "0mg",
+                            "sodium": "1mg"
+                          },
+                          "micronutrients_percent": {
+                            "vitamin c": 6,
+                            "calcium": 0,
+                            "iron": 0,
+                            "vitamin k": 2,
+                            "vitamin b6": 6,
+                            "biotin": 6,
+                            "phosphorus": 2,
+                            "magnesium": 2,
+                            "chromium": 2
+                          }
+                        },
+                        "breadcrumb": [
+                          "Home",
+                          "Food",
+                          "Fruits & Vegetables",
+                          "Fresh Fruits",
+                          "Apples"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
