@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, fields, replace
+from pathlib import Path
 from typing import Optional
 import json
 import numpy as np
@@ -363,13 +364,20 @@ class FoodItem:
 
     #     return "\n".join(lines)
 
-def parse_foods():
-    config = load_config()
-    products_path = resolve_config_path(
-        config["paths"]["products_json"],
-        field_name="[paths].products_json",
-        must_exist=True,
-    )
+def parse_foods(path: str | Path | None = None) -> list[FoodItem]:
+    """Load products as FoodItems from a JSON path or the configured catalog."""
+    if path is None:
+        config = load_config()
+        products_path = resolve_config_path(
+            config["paths"]["products_json"],
+            field_name="[paths].products_json",
+            must_exist=True,
+        )
+    else:
+        products_path = Path(path).expanduser().resolve()
+        if not products_path.is_file():
+            raise FileNotFoundError(f"Food catalog not found: {products_path}")
+
     with products_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
 
