@@ -1,12 +1,8 @@
 import json
 import shutil
-from pathlib import Path
 
+from inputs.load_configs import load_config, resolve_config_path
 from models.food import FoodItem
-
-PRODUCTS_PATH = (
-    Path(__file__).resolve().parents[1] / "data" / "products.json"
-)
 
 
 def add_food(product: dict) -> FoodItem:
@@ -24,7 +20,14 @@ def add_food(product: dict) -> FoodItem:
     ):
         raise ValueError("Food must have a serving size and valid calories.")
 
-    with PRODUCTS_PATH.open("r", encoding="utf-8") as f:
+    config = load_config()
+    products_path = resolve_config_path(
+        config["paths"]["products_json"],
+        field_name="[paths].products_json",
+        must_exist=True,
+    )
+
+    with products_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
 
     # Check all categories because the LP deduplicates foods by name.
@@ -46,11 +49,11 @@ def add_food(product: dict) -> FoodItem:
     data["home"].setdefault("products", []).append(product)
 
     shutil.copy2(
-        PRODUCTS_PATH,
-        PRODUCTS_PATH.with_suffix(".json.bak"),
+        products_path,
+        products_path.with_suffix(".json.bak"),
     )
 
-    with PRODUCTS_PATH.open("w", encoding="utf-8") as f:
+    with products_path.open("w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write("\n")
 

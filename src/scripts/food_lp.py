@@ -45,6 +45,7 @@ from typing import Optional
 
 import numpy as np
 
+from inputs.load_configs import load_config
 from models.food import FoodItem, parse_foods, extract_measurement, _get_quantity_value
 
 NUTRIENT_PATHS = {
@@ -119,16 +120,16 @@ class Targets:
 
 
 def compute_targets(
-    protein_intake: float = 200,
-    protein_pct: float = 35,
-    carb_pct: float = 35,
-    fat_pct: float = 30,
-    alpha_linolenic_acid_n3: float = 1.6,
-    total_fibre: float = 38,
-    potassium_lb: Optional[float] = 3400,
-    potassium_ub: Optional[float] = None,
-    sodium_lb: Optional[float] = 1500,
-    sodium_ub: Optional[float] = 2300,
+    protein_intake: float,
+    protein_pct: float,
+    carb_pct: float,
+    fat_pct: float,
+    alpha_linolenic_acid_n3: float,
+    total_fibre: float,
+    potassium_lb: Optional[float],
+    potassium_ub: Optional[float],
+    sodium_lb: Optional[float],
+    sodium_ub: Optional[float],
 ) -> Targets:
     """Macro percentages are shares of CALORIES (protein/carb 4 kcal/g, fat 9 kcal/g)."""
     if not np.isclose(protein_pct + carb_pct + fat_pct, 100.0):
@@ -151,7 +152,16 @@ def compute_targets(
     )
 
 
-def build_constraint_specs(t: Targets, macro_tolerance: float = 0.0):
+def build_constraint_specs(
+    t: Targets,
+    macro_tolerance: float,
+    micronutrient_lower_pct_dv: float,
+    micronutrient_upper_pct_dv: float,
+    saturates_trans_upper_calorie_pct: float,
+    polyunsaturates_upper_calorie_pct: float,
+    polyunsaturates_lower_calorie_pct: float,
+    sugars_upper_calorie_pct: float,
+):
     """Return an ordered list of (nutrient_key, direction, limit).
 
     direction is 'ub' or 'lb'. Both may be present for the same nutrient_key
@@ -167,19 +177,25 @@ def build_constraint_specs(t: Targets, macro_tolerance: float = 0.0):
     lo = 1 - macro_tolerance
     cal = t.total_calories
 
-    micronutrient_ub = {k: 200 for k in MICRONUTRIENT_KEYS}
-    micronutrient_lb = {k: 70 for k in MICRONUTRIENT_KEYS}
+    micronutrient_ub = {
+        k: micronutrient_upper_pct_dv for k in MICRONUTRIENT_KEYS
+    }
+    micronutrient_lb = {
+        k: micronutrient_lower_pct_dv for k in MICRONUTRIENT_KEYS
+    }
 
     ub_values = {
         "calories": cal * hi,
         "fat_total": t.fat_g * hi,
-        "saturates_trans": (cal * 0.10) / 9,      # <=10% of kcal, in grams
+        "saturates_trans": (cal * saturates_trans_upper_calorie_pct / 100) / 9,
         "monounsaturates": None,
-        "polyunsaturates": (cal * 0.112) / 9,     # <=11.2% of kcal, in grams
+        "polyunsaturates": (
+            cal * polyunsaturates_upper_calorie_pct / 100
+        ) / 9,
         "omega_3_fatty_acids": None,
         "total_carbohydrate": t.carb_g * hi,
         "fiber": None,
-        "sugars": (cal * 0.10) / 4,               # <=10% of kcal, in grams
+        "sugars": (cal * sugars_upper_calorie_pct / 100) / 4,
         "other_carbohydrate": None,
         "protein": t.protein_g * hi,
         "cholesterol": None,
@@ -193,7 +209,9 @@ def build_constraint_specs(t: Targets, macro_tolerance: float = 0.0):
         "fat_total": t.fat_g * lo,
         "saturates_trans": None,
         "monounsaturates": None,
-        "polyunsaturates": (cal * 0.056) / 9,     # >=5.6% of kcal, in grams
+        "polyunsaturates": (
+            cal * polyunsaturates_lower_calorie_pct / 100
+        ) / 9,
         "omega_3_fatty_acids": t.alpha_linolenic_acid_n3,  # AI = minimum, grams
         "total_carbohydrate": t.carb_g * lo,
         "fiber": t.total_fibre,                   # grams
@@ -426,11 +444,11 @@ def solve_with_scipy(
     b: np.ndarray,
     calories: np.ndarray,
     cost: np.ndarray,
-    max_units_per_food: float = 10.0,
-    w_cal: float = 0.5,
-    w_cost: float = 0.5,
-    fallback_to_soft: bool = True,
-    violation_weight: float = 1e4,
+    max_units_per_food: float,
+    w_cal: float,
+    w_cost: float,
+    fallback_to_soft: bool,
+    violation_weight: float,
 ):
     from scipy.optimize import linprog
 
@@ -471,8 +489,12 @@ def solve_with_scipy(
 
 
 if __name__ == "__main__":
-    targets = compute_targets()
-    specs = build_constraint_specs(targets)
+    optimization_config = load_config()["optimization"]
+    targets = compute_targets(**optimization_config["targets"])
+    specs = build_constraint_specs(
+        targets,
+        **optimization_config["constraints"],
+    )
     foods = load_unique_foods()
     A, b, c = build_lp_inputs(foods, specs)
 
@@ -488,7 +510,5 @@ if __name__ == "__main__":
         specs,
         A, b,
         calories, cost,
-        max_units_per_food=10.0,
-        w_cal=0.5,
-        w_cost=0.5,
+        **optimization_config["solver"],
     )

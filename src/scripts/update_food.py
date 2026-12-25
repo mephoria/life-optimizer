@@ -6,9 +6,8 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Callable
 
+from inputs.load_configs import load_config, resolve_config_path
 from models.food import FoodItem
-
-PRODUCTS_PATH = Path(__file__).resolve().parents[1] / "data" / "products.json"
 
 
 def update_foods(
@@ -17,7 +16,7 @@ def update_foods(
     *,
     dry_run: bool = True,
     expected_matches: int | None = None,
-    path: str | Path = PRODUCTS_PATH,
+    path: str | Path | None = None,
 ) -> dict:
     """Edit all exact name matches. Preview by default; pass dry_run=False to save.
 
@@ -25,7 +24,15 @@ def update_foods(
     not validate the mathematical correctness of unit or price conversions.
     Do not run alongside another writer to the same products file.
     """
-    path = Path(path)
+    if path is None:
+        config = load_config()
+        path = resolve_config_path(
+            config["paths"]["products_json"],
+            field_name="[paths].products_json",
+            must_exist=True,
+        )
+    else:
+        path = Path(path)
     with path.open("r", encoding="utf-8") as file:
         data = json.load(file)
 
@@ -97,7 +104,7 @@ def update_comparison_units(
     old_unit: str | None = None,
     dry_run: bool = True,
     expected_matches: int | None = None,
-    path: str | Path = PRODUCTS_PATH,
+    path: str | Path | None = None,
 ) -> dict:
     """Relabel comparison units, preserving values (not a price conversion).
 

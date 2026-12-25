@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
+from inputs.load_configs import load_config, resolve_config_path
 from models.records import ConsumptionRecord
 
 
@@ -24,8 +24,12 @@ class Fridge:
     items: list[FridgeItem] = field(default_factory=list)
 
     def save_state(self, path: str | Path) -> None:
-        # Preserve your existing project-root convention.
-        root = Path(os.getcwd()).parent
+        config = load_config()
+        root = resolve_config_path(
+            config["paths"]["project_root"],
+            field_name="[paths].project_root",
+            is_directory=True,
+        )
         json_path = root / path
 
         # Serialize before opening the destination so serialization
@@ -42,7 +46,12 @@ class Fridge:
 
     @classmethod
     def load_state(cls, path: str | Path) -> Fridge:
-        root = Path(os.getcwd()).parent
+        config = load_config()
+        root = resolve_config_path(
+            config["paths"]["project_root"],
+            field_name="[paths].project_root",
+            is_directory=True,
+        )
         json_path = root / path
 
         with json_path.open("r", encoding="utf-8") as file:

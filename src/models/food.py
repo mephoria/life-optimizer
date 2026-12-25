@@ -6,6 +6,8 @@ from typing import Optional
 import json
 import numpy as np
 
+from inputs.load_configs import load_config, resolve_config_path
+
 _QUANTITY_RE = re.compile(r"^(-?\d+\.?\d*)\s*([a-zA-Z%]*)$")
 
 
@@ -362,7 +364,13 @@ class FoodItem:
     #     return "\n".join(lines)
 
 def parse_foods():
-    with open("data/products.json", "r", encoding="utf-8") as f:
+    config = load_config()
+    products_path = resolve_config_path(
+        config["paths"]["products_json"],
+        field_name="[paths].products_json",
+        must_exist=True,
+    )
+    with products_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
 
     products = []

@@ -1,15 +1,16 @@
-import toml
 import json
 
-PATH_TOML = 'config.toml'
+from inputs.load_configs import load_config, resolve_config_path
+
 
 def read_toml():
-    config = toml.load(PATH_TOML)
-    weight_kg = config['metrics']["weight_kg"]
-    height_cm = config['metrics']["height_cm"]
-    age = config['metrics']["age"]
-    activity_level = config['metrics']["activity_level"]
-    gender = config['metrics']["gender"]
+    config = load_config()
+    metrics = config["metrics"]
+    weight_kg = metrics["weight_kg"]
+    height_cm = metrics["height_cm"]
+    age = metrics["age"]
+    activity_level = metrics["activity_level"]
+    gender = metrics["gender"]
 
     return weight_kg, height_cm, age, activity_level, gender
 
@@ -19,7 +20,7 @@ def estimate_maintanence():
     This website has been used to determine EER(estimate of energy requirement).
     """
 
-    weight_kg, height_cm, age, activity_level, gender = read_toml()
+    weight_kg, height_cm, age, activity_level, _ = read_toml()
 
     if activity_level:
         if activity_level == 'inactive':
@@ -36,10 +37,22 @@ def estimate_maintanence():
         raise ValueError('Missing activity_level.')
 
 def get_ranges():
-    weight_kg, height_cm, age, activity_level, gender = read_toml()
-    datas = ["element", "macronutrient", "vitamin"]
-    for data in datas: 
-        with open(f'health_canada_{data}_dris.json', 'r', encoding='utf-8') as f:
+    config = load_config()
+    metrics = config["metrics"]
+    age = metrics["age"]
+    gender = metrics["gender"]
+    data_paths = {
+        "element": "element_dri_json",
+        "macronutrient": "macronutrient_dri_json",
+        "vitamin": "vitamin_dri_json",
+    }
+    for data, path_field in data_paths.items():
+        data_path = resolve_config_path(
+            config["paths"][path_field],
+            field_name=f"[paths].{path_field}",
+            must_exist=True,
+        )
+        with data_path.open("r", encoding="utf-8") as f:
             raw = f.read()
         file = json.loads(raw)
         #get life stage

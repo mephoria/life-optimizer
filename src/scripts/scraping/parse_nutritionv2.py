@@ -57,6 +57,7 @@ import re
 import sys
 import json
 import argparse
+from pathlib import Path
 from bs4 import BeautifulSoup
 import logging
 
@@ -307,41 +308,29 @@ def build_catalog(html: str) -> dict:
 # CLI
 # ---------------------------------------------------------------------------
 
-def body_to_json(html):
-
-    OUTPUT_PATH = "automated.json"
-    PARENT_PATH = "data/products.json"
-
-
+def body_to_json(html, json_path):
     product = build_product_record(html)
     breadcrumb = product["breadcrumb"]
 
-    if PARENT_PATH:
-        if os.path.exists(PARENT_PATH):
-            with open(PARENT_PATH, "r", encoding="utf-8") as f:
-                try:
-                    tree = json.load(f)
-                except json.JSONDecodeError:
-                    tree = {}
-        else:
-            tree = {}
-        tree = nest_into_tree(breadcrumb, product, tree)
-        with open(PARENT_PATH, "w", encoding="utf-8") as f:
-            json.dump(tree, f, indent=2, ensure_ascii=False)
-        detail = f"Merged '{product['name']}' into {PARENT_PATH} under {' > '.join(breadcrumb)}"
-        logging.info(detail)
-        print(detail)
-        return
-
-    catalog = nest_into_tree(breadcrumb, product)
-    output_json = json.dumps(catalog, indent=2, ensure_ascii=False)
-
-    if OUTPUT_PATH:
-        with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-            f.write(output_json)
-        print(f"Wrote {OUTPUT_PATH}")
+    if os.path.exists(json_path):
+        with open(json_path, "r", encoding="utf-8") as f:
+            try:
+                tree = json.load(f)
+            except json.JSONDecodeError:
+                tree = {}
     else:
-        print(output_json)
+        tree = {}
+    tree = nest_into_tree(breadcrumb, product, tree)
+    json_path = Path(json_path)
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    with json_path.open("w", encoding="utf-8") as f:
+        json.dump(tree, f, indent=2, ensure_ascii=False)
+    detail = (
+        f"Merged '{product['name']}' into {json_path} under "
+        f"{' > '.join(breadcrumb)}"
+    )
+    logging.info(detail)
+    print(detail)
 
 
 if __name__ == "__main__":

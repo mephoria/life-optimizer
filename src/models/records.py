@@ -10,6 +10,7 @@ import os
 import csv
 import json
 
+from inputs.load_configs import load_config, resolve_config_path
 
 
 @dataclass
@@ -19,8 +20,13 @@ class WeightRecord:
     unit: Literal['lb', 'kg']
 
     def to_csv(self, path):
-        root = os.path.dirname(os.getcwd())
-        csv_path = os.path.join(root, path)
+        config = load_config()
+        root = resolve_config_path(
+            config["paths"]["project_root"],
+            field_name="[paths].project_root",
+            is_directory=True,
+        )
+        csv_path = root / path
         exists = os.path.exists(csv_path)
 
         # if file doesnt exist
@@ -44,8 +50,13 @@ class WorkoutRecord:
     reps: int
 
     def to_csv(self, path):
-            root = os.path.dirname(os.getcwd())
-            csv_path = os.path.join(root, path)
+            config = load_config()
+            root = resolve_config_path(
+                config["paths"]["project_root"],
+                field_name="[paths].project_root",
+                is_directory=True,
+            )
+            csv_path = root / path
             exists = os.path.exists(csv_path)
     
             # if file doesnt exist
@@ -139,8 +150,13 @@ class ConsumptionRecord:
 
 
     def to_csv(self, path):
-        root = os.path.dirname(os.getcwd())
-        csv_path = os.path.join(root, path)
+        config = load_config()
+        root = resolve_config_path(
+            config["paths"]["project_root"],
+            field_name="[paths].project_root",
+            is_directory=True,
+        )
+        csv_path = root / path
 
         os.makedirs(os.path.dirname(csv_path), exist_ok=True)
 
