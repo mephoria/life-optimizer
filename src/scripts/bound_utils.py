@@ -3,6 +3,28 @@ import json
 from inputs.load_configs import load_config, resolve_config_path
 
 
+_DRI_SOURCES = (
+    (
+        "macronutrient_dri_json",
+        "macronutrients",
+        (
+            ("carbohydrate_digestible", "carbohydrate_digestible", "g/day"),
+            ("total_protein", "protein", "g/kg/day"),
+            ("alpha_linolenic_acid_n3", "omega_3_fatty_acids", "g/day"),
+            ("total_fibre", "fiber", "g/day"),
+        ),
+    ),
+    (
+        "element_dri_json",
+        "elements",
+        (
+            ("potassium", "potassium", "mg/day"),
+            ("sodium", "sodium", "mg/day"),
+        ),
+    ),
+)
+
+
 def read_toml():
     config = load_config()
     metrics = config["metrics"]
@@ -36,77 +58,79 @@ def estimate_maintanence():
     else:
         raise ValueError('Missing activity_level.')
 
-def get_ranges():
-    config = load_config()
+
+def _life_stage(age):
+    if age <= 13:
+        return "9–13 y"
+    if age <= 18:
+        return "14–18 y"
+    if age <= 30:
+        return "19–30 y"
+    if age <= 50:
+        return "31–50 y"
+    if age <= 70:
+        return "51–70 y"
+    return ">70 y"
+
+
+def _dri_amount(value, weight_kg):
+    if isinstance(value, dict):
+        per_kg = value.get("g_per_kg")
+        if per_kg is not None:
+            return per_kg * weight_kg
+        value = value.get("g_per_day")
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
+def get_ranges(config=None):
+    """Return Health Canada DRI bounds for nutrients measured in LP units.
+
+    Food micronutrients are stored as label %DV, so their absolute DRI amounts
+    are intentionally excluded here; those limits remain configured in %DV.
+    """
+    config = load_config() if config is None else config
     metrics = config["metrics"]
     age = metrics["age"]
-    gender = metrics["gender"]
-    data_paths = {
-        "element": "element_dri_json",
-        "macronutrient": "macronutrient_dri_json",
-        "vitamin": "vitamin_dri_json",
-    }
-    for data, path_field in data_paths.items():
+    gender = f"{metrics['gender']}s"
+    stage = _life_stage(age)
+    bounds = {}
+
+    for path_field, section, nutrients in _DRI_SOURCES:
         data_path = resolve_config_path(
             config["paths"][path_field],
             field_name=f"[paths].{path_field}",
             must_exist=True,
         )
         with data_path.open("r", encoding="utf-8") as f:
-            raw = f.read()
-        file = json.loads(raw)
-        #get life stage
+            data = json.load(f)
 
-        if gender == "male":
-            type = "males"
-        if gender == "female":
-            type = "females"
-        
-        if age > 70:
-            stage = ">70 y"
-        if 51 <= age <= 70:
-            stage = "51–70 y"
-        if 31 <= age <= 50:
-            stage = "31–50 y"
-        if 19 <= age <= 30:
-            stage = "19–30 y"
-        if 14 <= age <= 18:
-            stage = "14–18 y"
-        if 9 <= age <= 13:
-            stage = "14–18 y"
+        for source_name, nutrient, expected_unit in nutrients:
+            record = data[section][source_name]
+            actual_unit = record.get("unit", record.get("unit_primary"))
+            if actual_unit != expected_unit:
+                raise ValueError(
+                    f"[paths].{path_field}: unexpected unit for "
+                    f"{source_name!r}: {actual_unit!r}; expected "
+                    f"{expected_unit!r}."
+                )
 
-        bounds = {}
+            values = record["values"][gender][stage]
+            lower_bound = _dri_amount(values.get("RDA_AI"), metrics["weight_kg"])
+            if lower_bound is None:
+                lower_bound = _dri_amount(values.get("AI"), metrics["weight_kg"])
+            upper_bound = _dri_amount(values.get("UL"), metrics["weight_kg"])
+            if lower_bound is not None or upper_bound is not None:
+                bounds[nutrient] = {
+                    "lower_bound": lower_bound,
+                    "upper_bound": upper_bound,
+                }
 
-        if data == 'element':
-            key = 'elements'
-        if data == 'macronutrient':
-            key = 'macronutrients'
-        if data == 'vitamin':
-            key = 'vitamins'
-
-        for element in file[key]:
-            values = file[key][element]["values"][type][stage]
-
-            if "UL" in values:
-                upper_bound = values["UL"]
-            else:
-                upper_bound = None
-            if "RDA_AI" in values:
-                lower_bound = values["RDA_AI"]
-            else:
-                if "AI" in values:
-                    lower_bound = values["AI"]
-                else:
-                    lower_bound = None
-
-            if (not lower_bound) and (not upper_bound):
-                continue
-
-            bounds[element] = {"lower_bound": lower_bound, "upper_bound": upper_bound}
-
-        print(bounds)
+    return bounds
 
 
 
 if __name__ == "__main__":
-    get_ranges()
+    print(get_ranges())

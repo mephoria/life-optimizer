@@ -47,6 +47,7 @@ import numpy as np
 
 from inputs.load_configs import load_config
 from models.food import FoodItem, parse_foods, extract_measurement, _get_quantity_value
+from scripts.bound_utils import get_ranges
 
 NUTRIENT_PATHS = {
     "calories": ("calories",),
@@ -161,6 +162,7 @@ def build_constraint_specs(
     polyunsaturates_upper_calorie_pct: float,
     polyunsaturates_lower_calorie_pct: float,
     sugars_upper_calorie_pct: float,
+    dri_ranges: Optional[dict] = None,
 ):
     """Return an ordered list of (nutrient_key, direction, limit).
 
@@ -172,6 +174,9 @@ def build_constraint_specs(
     pinned nutrients (calories, fat, carbs, protein).  0.0 keeps them as exact
     equalities, which is fragile because listed calories rarely equal
     4*P + 4*C + 9*F exactly.
+
+    DRI bounds are merged in using the stricter lower or upper limit. Their
+    nutrient values must use the same units as the corresponding food rows.
     """
     hi = 1 + macro_tolerance
     lo = 1 - macro_tolerance
@@ -231,7 +236,32 @@ def build_constraint_specs(
     for nutrient, limit in lb_values.items():
         if limit is not None:
             specs.append((nutrient, "lb", limit))
-    return specs
+
+    merged_specs = {
+        (nutrient, direction): limit
+        for nutrient, direction, limit in specs
+    }
+    for nutrient, nutrient_bounds in (dri_ranges or {}).items():
+        for direction, bound_name in (
+            ("lb", "lower_bound"),
+            ("ub", "upper_bound"),
+        ):
+            limit = nutrient_bounds.get(bound_name)
+            if limit is None:
+                continue
+            key = (nutrient, direction)
+            current = merged_specs.get(key)
+            if current is None:
+                merged_specs[key] = limit
+            elif direction == "lb":
+                merged_specs[key] = max(current, limit)
+            else:
+                merged_specs[key] = min(current, limit)
+
+    return [
+        (nutrient, direction, limit)
+        for (nutrient, direction), limit in merged_specs.items()
+    ]
 
 
 def build_b_vector(specs) -> np.ndarray:
@@ -250,6 +280,10 @@ def get_nutrient_value(nutrients_obj, nutrient_key: str) -> float:
         return _qty(nutrients_obj, NUTRIENT_PATHS["saturates"]) + _qty(
             nutrients_obj, NUTRIENT_PATHS["trans"]
         )
+    if nutrient_key == "carbohydrate_digestible":
+        total = _qty(nutrients_obj, NUTRIENT_PATHS["total_carbohydrate"])
+        fiber = _qty(nutrients_obj, NUTRIENT_PATHS["fiber"])
+        return max(0.0, total - fiber)
     return _qty(nutrients_obj, NUTRIENT_PATHS[nutrient_key])
 
 
@@ -489,11 +523,13 @@ def solve_with_scipy(
 
 
 if __name__ == "__main__":
-    optimization_config = load_config()["optimization"]
+    config = load_config()
+    optimization_config = config["optimization"]
     targets = compute_targets(**optimization_config["targets"])
     specs = build_constraint_specs(
         targets,
         **optimization_config["constraints"],
+        dri_ranges=get_ranges(config),
     )
     foods = load_unique_foods()
     A, b, c = build_lp_inputs(foods, specs)
