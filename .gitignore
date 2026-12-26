@@ -1,1 +1,5 @@
 products.json
+src/inputs/weight.csv
+src/inputs/workouts.csv
+src/inputs/food.csv
+src/inputs/processed/

@@ -26,6 +26,40 @@ catalog. Run it before the other cells; later cells use variables it creates.
 Catalog and data paths are configured in
 [`src/inputs/config.toml`](./src/inputs/config.toml).
 
+## Daily batch logging
+
+Run the batch importer from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe .\src\scripts\daily_log.py --dry-run
+.\.venv\Scripts\python.exe .\src\scripts\daily_log.py
+```
+
+The first run creates three CSV input sheets under the configured
+`daily_batch_dir` (`src/inputs/` by default):
+
+- `weight.csv`: `date,weight,unit`
+- `workouts.csv`: `date,exercise,load,unit,reps,sets`
+- `food.csv`: `date,item,amount,unit`
+
+Example data rows (the header row is created automatically):
+
+- `weight.csv`: `2026-12-25,88.5,kg`
+- `workouts.csv`: `2026-12-25,Overhead Press,40,lb,8,3`
+- `food.csv`: `2026-12-25,Honeycrisp Apples,140,g`
+
+Add rows whenever convenient using a text editor or spreadsheet, then preview
+and import the entire batch with the commands above. Dates may be blank (they
+default to the import date); blank weight/workout units use the configured
+weight unit. Food names must exactly match the catalog, and the amount unit
+must match that food's serving unit. A workout row with `sets=3` creates three
+workout records.
+
+On a successful import, entries are appended to the configured data CSVs. The
+filled input sheets are moved into a timestamped `processed/` subfolder, and
+fresh empty sheets are created for the next batch. Invalid rows are reported
+with their CSV row numbers, and the batch is not written or archived.
+
 ## Notebook workflows
 
 - **Record weight and workouts:** Create a `WeightRecord` or `WorkoutRecord`

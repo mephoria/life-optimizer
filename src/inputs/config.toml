@@ -1,12 +1,12 @@
 [metrics]
-weight_kg = 58
-height_cm = 173
+weight_kg = 88.5
+height_cm = 172
 age = 22
 activity_level = 'inactive'
 gender = 'male'
 
 [weight]
-value = 130
+value = 195
 unit = "lb"
 
 # Relative paths are resolved from this file.
@@ -14,7 +14,9 @@ unit = "lb"
 project_root = "../.."
 products_json = "../data/products.json"
 nofrills_urls_txt = "../data/nofrills_urls.txt"
+daily_batch_dir = "."
 weight_csv = "../data/weight.csv"
+workout_csv = "../data/workouts.csv"
 food_intake_csv = "../data/food_intake.csv"
 element_dri_json = "../data/health_canada_element_dris.json"
 macronutrient_dri_json = "../data/health_canada_macronutrient_dris.json"
@@ -47,7 +49,7 @@ poll_interval_seconds = 0.5
 
 [optimization.targets]
 # Protein is a fixed grams-per-day target; carbohydrate and fat are calorie shares.
-protein_intake = 170
+protein_intake = 150
 carb_pct = 35
 fat_pct = 30
 alpha_linolenic_acid_n3 = 1.6

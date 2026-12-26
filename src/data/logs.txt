@@ -26252,3 +26252,6 @@
 2026-12-25 21:33:31,227 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
 2026-12-25 21:33:51,690 [INFO] Merged 'Zero Ultra' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Drinks > Sports & Energy > Energy Drinks
 2026-12-25 21:33:51,691 [INFO] [URL 1/1] completed: https://www.nofrills.ca/en/zero-ultra/p/20938521_EA?source=nspt&search-bar=monster&storeId=3640&cartId=b4d42054-50c7-4f26-bf39-9a15844f5a3a
+2026-12-25 22:19:35,805 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 22:19:53,611 [INFO] Merged 'Oregano' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Herbs
+2026-12-25 22:19:53,613 [INFO] [URL 1/1] completed: https://www.nofrills.ca/en/oregano/p/21184838_EA?source=nspt&search-bar=oregano&storeId=3640&cartId=b4d42054-50c7-4f26-bf39-9a15844f5a3a
