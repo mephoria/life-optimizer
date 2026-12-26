@@ -121,6 +121,7 @@ def unit_for(nutrient: str) -> str:
 
 @dataclass
 class Targets:
+
     protein_target_g: float
     carb_g: float
     fat_g: float
