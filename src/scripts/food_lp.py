@@ -41,13 +41,21 @@ New:
 """
 
 from dataclasses import dataclass
+from collections.abc import Sequence
+from pathlib import Path
+import sys
 from typing import Optional
 
 import numpy as np
 
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
 from inputs.load_configs import load_config
 from models.food import FoodItem, parse_foods, extract_measurement, _get_quantity_value
-from scripts.bound_utils import get_ranges
+from models.lp_bounds import LPBounds, LPConstraint, LPProfile, NutrientBounds
+from scripts.bound_utils import estimate_maintanence, get_ranges, life_stage_for_age
 
 NUTRIENT_PATHS = {
     "calories": ("calories",),
@@ -87,6 +95,11 @@ NUTRIENT_PATHS = {
     "chromium": ("micronutrients_percent", "chromium"),
 }
 
+LP_NUTRIENT_KEYS = tuple(NUTRIENT_PATHS) + (
+    "saturates_trans",
+    "carbohydrate_digestible",
+)
+
 MICRONUTRIENT_KEYS = [
     "vitamin_a", "vitamin_c", "vitamin_d", "vitamin_e", "vitamin_k",
     "thiamine", "riboflavin", "niacin", "vitamin_b6", "folate",
@@ -108,7 +121,7 @@ def unit_for(nutrient: str) -> str:
 
 @dataclass
 class Targets:
-    protein_g: float
+    protein_target_g: float
     carb_g: float
     fat_g: float
     total_calories: float
@@ -121,8 +134,8 @@ class Targets:
 
 
 def compute_targets(
+    total_calories: float,
     protein_intake: float,
-    protein_pct: float,
     carb_pct: float,
     fat_pct: float,
     alpha_linolenic_acid_n3: float,
@@ -132,15 +145,14 @@ def compute_targets(
     sodium_lb: Optional[float],
     sodium_ub: Optional[float],
 ) -> Targets:
-    """Macro percentages are shares of CALORIES (protein/carb 4 kcal/g, fat 9 kcal/g)."""
-    if not np.isclose(protein_pct + carb_pct + fat_pct, 100.0):
-        raise ValueError("protein_pct + carb_pct + fat_pct must equal 100")
+    """Calculate calorie-based targets and retain the fixed protein target."""
+    if total_calories <= 0:
+        raise ValueError("total_calories must be positive")
 
-    total_calories = 4 * protein_intake / (protein_pct / 100)
     carb_g = total_calories * (carb_pct / 100) / 4
     fat_g = total_calories * (fat_pct / 100) / 9
     return Targets(
-        protein_g=protein_intake,
+        protein_target_g=protein_intake,
         carb_g=carb_g,
         fat_g=fat_g,
         total_calories=total_calories,
@@ -153,119 +165,125 @@ def compute_targets(
     )
 
 
-def build_constraint_specs(
-    t: Targets,
-    macro_tolerance: float,
-    micronutrient_lower_pct_dv: float,
-    micronutrient_upper_pct_dv: float,
-    saturates_trans_upper_calorie_pct: float,
-    polyunsaturates_upper_calorie_pct: float,
-    polyunsaturates_lower_calorie_pct: float,
-    sugars_upper_calorie_pct: float,
-    dri_ranges: Optional[dict] = None,
-):
-    """Return an ordered list of (nutrient_key, direction, limit).
+def _merge_nutrient_bounds(
+    bounds: dict[str, NutrientBounds],
+    nutrient: str,
+    lower_bound: Optional[float] = None,
+    upper_bound: Optional[float] = None,
+) -> None:
+    current = bounds[nutrient]
+    if lower_bound is not None:
+        lower_bound = (
+            lower_bound
+            if current.lower_bound is None
+            else max(current.lower_bound, lower_bound)
+        )
+    else:
+        lower_bound = current.lower_bound
 
-    direction is 'ub' or 'lb'. Both may be present for the same nutrient_key
-    -- that is intentional and produces two rows.  All limits are in the same
-    units as the food data (see module docstring).
+    if upper_bound is not None:
+        upper_bound = (
+            upper_bound
+            if current.upper_bound is None
+            else min(current.upper_bound, upper_bound)
+        )
+    else:
+        upper_bound = current.upper_bound
 
-    macro_tolerance: fractional band (e.g. 0.02 = +/-2%) applied to the four
-    pinned nutrients (calories, fat, carbs, protein).  0.0 keeps them as exact
-    equalities, which is fragile because listed calories rarely equal
-    4*P + 4*C + 9*F exactly.
+    bounds[nutrient] = NutrientBounds(lower_bound, upper_bound)
 
-    DRI bounds are merged in using the stricter lower or upper limit. Their
-    nutrient values must use the same units as the corresponding food rows.
-    """
-    hi = 1 + macro_tolerance
-    lo = 1 - macro_tolerance
-    cal = t.total_calories
 
-    micronutrient_ub = {
-        k: micronutrient_upper_pct_dv for k in MICRONUTRIENT_KEYS
+def build_lp_bounds(config=None) -> LPBounds:
+    """Build the complete, profile-specific bounds used by the LP."""
+    config = load_config() if config is None else config
+    optimization = config["optimization"]
+    settings = optimization["constraints"]
+    targets = compute_targets(
+        total_calories=estimate_maintanence(config),
+        **optimization["targets"],
+    )
+    dri_ranges = get_ranges(config)
+    nutrient_bounds = {
+        nutrient: NutrientBounds()
+        for nutrient in LP_NUTRIENT_KEYS
     }
-    micronutrient_lb = {
-        k: micronutrient_lower_pct_dv for k in MICRONUTRIENT_KEYS
-    }
 
-    ub_values = {
-        "calories": cal * hi,
-        "fat_total": t.fat_g * hi,
-        "saturates_trans": (cal * saturates_trans_upper_calorie_pct / 100) / 9,
-        "monounsaturates": None,
+    tolerance = settings["macro_tolerance"]
+    calorie_target = targets.total_calories
+    configured_bounds = {
+        "calories": (
+            calorie_target * (1 - tolerance),
+            calorie_target * (1 + tolerance),
+        ),
+        "fat_total": (
+            targets.fat_g * (1 - tolerance),
+            targets.fat_g * (1 + tolerance),
+        ),
+        "saturates_trans": (
+            None,
+            calorie_target * settings["saturates_trans_upper_calorie_pct"] / 900,
+        ),
         "polyunsaturates": (
-            cal * polyunsaturates_upper_calorie_pct / 100
-        ) / 9,
-        "omega_3_fatty_acids": None,
-        "total_carbohydrate": t.carb_g * hi,
-        "fiber": None,
-        "sugars": (cal * sugars_upper_calorie_pct / 100) / 4,
-        "other_carbohydrate": None,
-        "protein": t.protein_g * hi,
-        "cholesterol": None,
-        "potassium": t.potassium_ub,
-        "sodium": t.sodium_ub,
-        **micronutrient_ub,
+            calorie_target * settings["polyunsaturates_lower_calorie_pct"] / 900,
+            calorie_target * settings["polyunsaturates_upper_calorie_pct"] / 900,
+        ),
+        "omega_3_fatty_acids": (
+            targets.alpha_linolenic_acid_n3,
+            None,
+        ),
+        "total_carbohydrate": (
+            targets.carb_g * (1 - tolerance),
+            targets.carb_g * (1 + tolerance),
+        ),
+        "sugars": (
+            None,
+            calorie_target * settings["sugars_upper_calorie_pct"] / 400,
+        ),
+        "fiber": (targets.total_fibre, None),
+        "protein": (
+            targets.protein_target_g,
+            targets.protein_target_g,
+        ),
+        "potassium": (targets.potassium_lb, targets.potassium_ub),
+        "sodium": (targets.sodium_lb, targets.sodium_ub),
     }
+    for nutrient, (lower_bound, upper_bound) in configured_bounds.items():
+        _merge_nutrient_bounds(
+            nutrient_bounds,
+            nutrient,
+            lower_bound,
+            upper_bound,
+        )
 
-    lb_values = {
-        "calories": cal * lo,
-        "fat_total": t.fat_g * lo,
-        "saturates_trans": None,
-        "monounsaturates": None,
-        "polyunsaturates": (
-            cal * polyunsaturates_lower_calorie_pct / 100
-        ) / 9,
-        "omega_3_fatty_acids": t.alpha_linolenic_acid_n3,  # AI = minimum, grams
-        "total_carbohydrate": t.carb_g * lo,
-        "fiber": t.total_fibre,                   # grams
-        "sugars": None,
-        "other_carbohydrate": None,
-        "protein": t.protein_g * lo,
-        "potassium": t.potassium_lb,
-        "cholesterol": None,
-        "sodium": t.sodium_lb,
-        **micronutrient_lb,
-    }
+    for nutrient in MICRONUTRIENT_KEYS:
+        _merge_nutrient_bounds(
+            nutrient_bounds,
+            nutrient,
+            lower_bound=settings["micronutrient_lower_pct_dv"],
+            upper_bound=settings["micronutrient_upper_pct_dv"],
+        )
 
-    specs = []
-    for nutrient, limit in ub_values.items():
-        if limit is not None:
-            specs.append((nutrient, "ub", limit))
-    for nutrient, limit in lb_values.items():
-        if limit is not None:
-            specs.append((nutrient, "lb", limit))
+    for nutrient, bounds in dri_ranges.items():
+        _merge_nutrient_bounds(
+            nutrient_bounds,
+            nutrient,
+            bounds.lower_bound,
+            bounds.upper_bound,
+        )
 
-    merged_specs = {
-        (nutrient, direction): limit
-        for nutrient, direction, limit in specs
-    }
-    for nutrient, nutrient_bounds in (dri_ranges or {}).items():
-        for direction, bound_name in (
-            ("lb", "lower_bound"),
-            ("ub", "upper_bound"),
-        ):
-            limit = nutrient_bounds.get(bound_name)
-            if limit is None:
-                continue
-            key = (nutrient, direction)
-            current = merged_specs.get(key)
-            if current is None:
-                merged_specs[key] = limit
-            elif direction == "lb":
-                merged_specs[key] = max(current, limit)
-            else:
-                merged_specs[key] = min(current, limit)
-
-    return [
-        (nutrient, direction, limit)
-        for (nutrient, direction), limit in merged_specs.items()
-    ]
-
-
-def build_b_vector(specs) -> np.ndarray:
-    return np.array([-limit if direction == "lb" else limit for _, direction, limit in specs])
+    metrics = config["metrics"]
+    return LPBounds(
+        metrics=LPProfile(
+            weight_kg=metrics["weight_kg"],
+            height_cm=metrics["height_cm"],
+            age=metrics["age"],
+            activity_level=metrics["activity_level"],
+            gender=metrics["gender"],
+        ),
+        life_stage=life_stage_for_age(metrics["age"]),
+        dri_nutrients=dri_ranges,
+        nutrients=nutrient_bounds,
+    )
 
 
 def _qty(nutrients_obj, path) -> float:
@@ -287,13 +305,16 @@ def get_nutrient_value(nutrients_obj, nutrient_key: str) -> float:
     return _qty(nutrients_obj, NUTRIENT_PATHS[nutrient_key])
 
 
-def build_food_row(nutrients_obj, specs) -> list:
-    """One entry per constraint spec, in the same order as `specs`/`b`."""
+def build_food_row(
+    nutrients_obj,
+    constraints: Sequence[LPConstraint],
+) -> list[float]:
+    """Build a food's matrix column in the model's constraint order."""
     row = []
-    for nutrient, direction, _limit in specs:
+    for constraint in constraints:
         # Lower bounds must be flipped: A_lb @ x >= L  ->  -A_lb @ x <= -L
-        multiplier = -1 if direction == "lb" else 1
-        row.append(get_nutrient_value(nutrients_obj, nutrient) * multiplier)
+        multiplier = -1 if constraint.direction == "lb" else 1
+        row.append(get_nutrient_value(nutrients_obj, constraint.nutrient) * multiplier)
     return row
 
 
@@ -312,17 +333,24 @@ def load_unique_foods() -> list:
     return result
 
 
-def build_lp_inputs(foods: list, specs):
+def build_lp_inputs(foods: list, lp_bounds: LPBounds):
     """Build A (constraints x foods), b (constraints,), c (kcal per serving)."""
+    constraints = lp_bounds.constraints()
     c = []
     rows = []
     for item in foods:
         c.append(get_nutrient_value(item.nutrients, "calories"))
-        rows.append(build_food_row(item.nutrients, specs))
+        rows.append(build_food_row(item.nutrients, constraints))
 
-    A = np.array(rows).T  # (n_constraints, n_foods)
-    b = build_b_vector(specs)
-    return A, b, np.array(c)
+    if rows:
+        A = np.asarray(rows, dtype=float).T
+    else:
+        A = np.empty((len(constraints), 0), dtype=float)
+    b = np.array([
+        -constraint.limit if constraint.direction == "lb" else constraint.limit
+        for constraint in constraints
+    ])
+    return A, b, np.array(c, dtype=float)
 
 
 def build_scipy_vectors(foods: list):
@@ -372,7 +400,14 @@ def format_serving_amount(item: FoodItem, units: float) -> str:
 # Constraint-match report
 # --------------------------------------------------------------------------
 
-def report_constraint_match(specs, A, servings, rel_tol=1e-6, abs_tol=1e-6, verbose=True):
+def report_constraint_match(
+    lp_bounds: LPBounds,
+    A,
+    servings,
+    rel_tol=1e-6,
+    abs_tol=1e-6,
+    verbose=True,
+):
     """Compare what the diet actually delivers against every constraint.
 
     Achieved amounts are recomputed as A @ servings (sign-corrected for lower
@@ -386,10 +421,13 @@ def report_constraint_match(specs, A, servings, rel_tol=1e-6, abs_tol=1e-6, verb
     activity = A @ servings
 
     grouped = {}
-    for (nutrient, direction, limit), act in zip(specs, activity):
-        g = grouped.setdefault(nutrient, {"lb": None, "ub": None, "achieved": 0.0})
-        g[direction] = limit
-        g["achieved"] = -act if direction == "lb" else act
+    for constraint, act in zip(lp_bounds.constraints(), activity):
+        g = grouped.setdefault(
+            constraint.nutrient,
+            {"lb": None, "ub": None, "achieved": 0.0},
+        )
+        g[constraint.direction] = constraint.limit
+        g["achieved"] = -act if constraint.direction == "lb" else act
 
     results = []
     for nutrient, g in grouped.items():
@@ -473,7 +511,7 @@ def _solve_elastic(c, A, b, bounds, violation_weight):
 
 def solve_with_scipy(
     foods: list,             # list[FoodItem]
-    specs,
+    lp_bounds: LPBounds,
     A: np.ndarray,
     b: np.ndarray,
     calories: np.ndarray,
@@ -518,21 +556,16 @@ def solve_with_scipy(
     print(f"\nTotal calories : {calories @ servings:.1f} kcal")
     print(f"Total cost     : ${cost @ servings:.2f}")
 
-    report_constraint_match(specs, A, servings)
+    report_constraint_match(lp_bounds, A, servings)
     return servings
 
 
 if __name__ == "__main__":
     config = load_config()
     optimization_config = config["optimization"]
-    targets = compute_targets(**optimization_config["targets"])
-    specs = build_constraint_specs(
-        targets,
-        **optimization_config["constraints"],
-        dri_ranges=get_ranges(config),
-    )
+    lp_bounds = build_lp_bounds(config)
     foods = load_unique_foods()
-    A, b, c = build_lp_inputs(foods, specs)
+    A, b, c = build_lp_inputs(foods, lp_bounds)
 
     print(f"A shape: {A.shape}")
     print(f"b shape: {b.shape}")
@@ -543,7 +576,7 @@ if __name__ == "__main__":
     calories, protein, carbs, fat, cost, food_names = build_scipy_vectors(foods)
     solve_with_scipy(
         foods,
-        specs,
+        lp_bounds,
         A, b,
         calories, cost,
         **optimization_config["solver"],

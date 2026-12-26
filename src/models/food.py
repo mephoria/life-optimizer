@@ -3,9 +3,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
+import sys
 from typing import Optional
 import json
 import numpy as np
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
 
 from inputs.load_configs import load_config, resolve_config_path
 

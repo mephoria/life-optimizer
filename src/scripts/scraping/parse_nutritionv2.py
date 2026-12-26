@@ -52,7 +52,6 @@ Usage:
 Requires: beautifulsoup4  (pip install beautifulsoup4)
 """
 
-import os
 import re
 import sys
 import json
@@ -304,6 +303,45 @@ def build_catalog(html: str) -> dict:
     return nest_into_tree(breadcrumb, product)
 
 
+def _iter_catalog_products(node):
+    if not isinstance(node, dict):
+        return
+
+    products = node.get("products", [])
+    if isinstance(products, list):
+        yield from (product for product in products if isinstance(product, dict))
+
+    for key, child in node.items():
+        if key != "products" and isinstance(child, dict):
+            yield from _iter_catalog_products(child)
+
+
+def catalog_contains_product(tree, product):
+    product_number = clean_text(product.get("product_number"))
+    name = clean_text(product.get("name")).casefold()
+    breadcrumb = tuple(
+        clean_text(crumb).casefold()
+        for crumb in (product.get("breadcrumb") or [])
+    )
+
+    for existing in _iter_catalog_products(tree):
+        existing_number = clean_text(existing.get("product_number"))
+        if product_number and existing_number:
+            if product_number.casefold() == existing_number.casefold():
+                return True
+            continue
+
+        existing_name = clean_text(existing.get("name")).casefold()
+        existing_breadcrumb = tuple(
+            clean_text(crumb).casefold()
+            for crumb in (existing.get("breadcrumb") or [])
+        )
+        if name and name == existing_name and breadcrumb == existing_breadcrumb:
+            return True
+
+    return False
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -311,17 +349,24 @@ def build_catalog(html: str) -> dict:
 def body_to_json(html, json_path):
     product = build_product_record(html)
     breadcrumb = product["breadcrumb"]
+    json_path = Path(json_path)
 
-    if os.path.exists(json_path):
-        with open(json_path, "r", encoding="utf-8") as f:
-            try:
-                tree = json.load(f)
-            except json.JSONDecodeError:
-                tree = {}
+    if json_path.exists():
+        with json_path.open("r", encoding="utf-8") as f:
+            tree = json.load(f)
     else:
         tree = {}
+
+    if not isinstance(tree, dict):
+        raise ValueError(f"Food catalog must contain a JSON object: {json_path}")
+
+    if catalog_contains_product(tree, product):
+        detail = f"Skipped duplicate '{product['name']}' in {json_path}"
+        logging.info(detail)
+        print(detail)
+        return False
+
     tree = nest_into_tree(breadcrumb, product, tree)
-    json_path = Path(json_path)
     json_path.parent.mkdir(parents=True, exist_ok=True)
     with json_path.open("w", encoding="utf-8") as f:
         json.dump(tree, f, indent=2, ensure_ascii=False)
@@ -331,6 +376,7 @@ def body_to_json(html, json_path):
     )
     logging.info(detail)
     print(detail)
+    return True
 
 
 if __name__ == "__main__":

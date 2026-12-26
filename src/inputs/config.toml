@@ -1,18 +1,19 @@
 [metrics]
-weight_kg = 100
-height_cm = 183
+weight_kg = 58
+height_cm = 173
 age = 22
 activity_level = 'inactive'
 gender = 'male'
 
 [weight]
-value = 210
+value = 130
 unit = "lb"
 
 # Relative paths are resolved from this file.
 [paths]
 project_root = "../.."
 products_json = "../data/products.json"
+nofrills_urls_txt = "../data/nofrills_urls.txt"
 weight_csv = "../data/weight.csv"
 food_intake_csv = "../data/food_intake.csv"
 element_dri_json = "../data/health_canada_element_dris.json"
@@ -45,9 +46,8 @@ stable_checks = 3
 poll_interval_seconds = 0.5
 
 [optimization.targets]
-# Macro percentages are shares of daily calories.
-protein_intake = 200
-protein_pct = 35
+# Protein is a fixed grams-per-day target; carbohydrate and fat are calorie shares.
+protein_intake = 170
 carb_pct = 35
 fat_pct = 30
 alpha_linolenic_acid_n3 = 1.6
@@ -59,7 +59,7 @@ sodium_ub = 2300
 [optimization.constraints]
 macro_tolerance = 0.0
 micronutrient_lower_pct_dv = 70
-micronutrient_upper_pct_dv = 200
+micronutrient_upper_pct_dv = 100
 saturates_trans_upper_calorie_pct = 10
 polyunsaturates_upper_calorie_pct = 11.2
 polyunsaturates_lower_calorie_pct = 5.6

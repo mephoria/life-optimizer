@@ -1,3 +1,5 @@
+import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -7,49 +9,115 @@ sys.path.insert(0, str(SRC_ROOT))
 
 from inputs.load_configs import load_config
 from models.food import FoodItem
-from scripts.bound_utils import _life_stage, get_ranges
-from scripts.food_lp import (
-    build_constraint_specs,
-    build_lp_inputs,
-    compute_targets,
+from models.lp_bounds import LPBounds, LPProfile, NutrientBounds
+from scripts.bound_utils import estimate_maintanence, life_stage_for_age
+from scripts.food_lp import build_lp_bounds, build_lp_inputs
+
+
+MICRONUTRIENTS = (
+    "vitamin_a",
+    "vitamin_c",
+    "vitamin_d",
+    "vitamin_e",
+    "vitamin_k",
+    "thiamine",
+    "riboflavin",
+    "niacin",
+    "vitamin_b6",
+    "folate",
+    "vitamin_b12",
+    "pantothenate",
+    "biotin",
+    "calcium",
+    "iron",
+    "phosphorus",
+    "magnesium",
+    "zinc",
+    "selenium",
+    "chromium",
 )
 
 
+EXPECTED_LP_BOUNDS = LPBounds(
+    metrics=LPProfile(
+        weight_kg=100,
+        height_cm=183,
+        age=22,
+        activity_level="inactive",
+        gender="male",
+    ),
+    life_stage="19–30 y",
+    dri_nutrients={
+        "carbohydrate_digestible": NutrientBounds(130, None),
+        "protein": NutrientBounds(80, None),
+        "omega_3_fatty_acids": NutrientBounds(1.6, None),
+        "fiber": NutrientBounds(38, None),
+        "potassium": NutrientBounds(3400, None),
+        "sodium": NutrientBounds(1500, 2300),
+    },
+    nutrients={
+        "calories": NutrientBounds(3114.31, 3114.31),
+        "fat_total": NutrientBounds(103.81033333333332, 103.81033333333332),
+        "saturates": NutrientBounds(),
+        "trans": NutrientBounds(),
+        "saturates_trans": NutrientBounds(None, 34.60344444444444),
+        "monounsaturates": NutrientBounds(),
+        "polyunsaturates": NutrientBounds(
+            19.37792888888889,
+            38.75585777777778,
+        ),
+        "omega_3_fatty_acids": NutrientBounds(1.6, None),
+        "total_carbohydrate": NutrientBounds(272.502125, 272.502125),
+        "carbohydrate_digestible": NutrientBounds(130, None),
+        "sugars": NutrientBounds(None, 77.85775),
+        "fiber": NutrientBounds(38, None),
+        "other_carbohydrate": NutrientBounds(),
+        "protein": NutrientBounds(200, 200),
+        "potassium": NutrientBounds(3400, None),
+        "cholesterol": NutrientBounds(),
+        "sodium": NutrientBounds(1500, 2300),
+        **{
+            nutrient: NutrientBounds(70, 100)
+            for nutrient in MICRONUTRIENTS
+        },
+    },
+)
+
+
+def test_maintenance_calculator_uses_configured_activity_level():
+    config = load_config()
+    assert math.isclose(estimate_maintanence(config), 3114.31)
+
+    active_config = {
+        **config,
+        "metrics": {**config["metrics"], "activity_level": "active"},
+    }
+    assert math.isclose(estimate_maintanence(active_config), 3550.72)
+
+
 def test_dri_age_groups_cover_lower_and_upper_boundaries():
-    assert _life_stage(9) == "9–13 y"
-    assert _life_stage(13) == "9–13 y"
-    assert _life_stage(14) == "14–18 y"
-    assert _life_stage(71) == ">70 y"
+    assert life_stage_for_age(9) == "9–13 y"
+    assert life_stage_for_age(13) == "9–13 y"
+    assert life_stage_for_age(14) == "14–18 y"
+    assert life_stage_for_age(71) == ">70 y"
 
 
 def test_dri_ranges_are_added_to_lp_constraints():
     config = load_config()
-    optimization = config["optimization"]
-    dri_ranges = get_ranges(config)
-    targets = compute_targets(**optimization["targets"])
-    specs = build_constraint_specs(
-        targets,
-        **optimization["constraints"],
-        dri_ranges=dri_ranges,
-    )
-    spec_by_key = {
-        (nutrient, direction): limit
-        for nutrient, direction, limit in specs
+    lp_bounds = build_lp_bounds(config)
+    assert lp_bounds == EXPECTED_LP_BOUNDS
+
+    constraints = lp_bounds.constraints()
+    constraint_by_key = {
+        (constraint.nutrient, constraint.direction): constraint.limit
+        for constraint in constraints
     }
 
-    assert dri_ranges["protein"]["lower_bound"] == (
-        0.8 * config["metrics"]["weight_kg"]
-    )
-    assert spec_by_key[("carbohydrate_digestible", "lb")] == 130
-    assert spec_by_key[("protein", "lb")] == max(
-        targets.protein_g,
-        dri_ranges["protein"]["lower_bound"],
-    )
-    assert spec_by_key[("sodium", "ub")] == min(
-        optimization["targets"]["sodium_ub"],
-        dri_ranges["sodium"]["upper_bound"],
-    )
-    assert len(specs) == len(spec_by_key)
+    assert constraint_by_key[("carbohydrate_digestible", "lb")] == 130
+    assert constraint_by_key[("protein", "lb")] == 200
+    assert constraint_by_key[("protein", "ub")] == 200
+    assert constraint_by_key[("sodium", "ub")] == 2300
+    assert len(constraints) == len(constraint_by_key)
 
     food = FoodItem.from_dict({
         "name": "Test food",
@@ -63,10 +131,33 @@ def test_dri_ranges_are_added_to_lp_constraints():
             },
         },
     })
-    matrix, limits, _ = build_lp_inputs(
-        [food],
-        [("carbohydrate_digestible", "lb", 130)],
+    digestible_index = next(
+        index
+        for index, constraint in enumerate(constraints)
+        if constraint.nutrient == "carbohydrate_digestible"
+    )
+    matrix, limits, _ = build_lp_inputs([food], lp_bounds)
+
+    assert matrix[digestible_index, 0] == -16
+    assert limits[digestible_index] == -130
+
+
+def test_food_lp_imports_when_run_by_file_path_outside_source_root(tmp_path):
+    script_path = SRC_ROOT / "scripts" / "food_lp.py"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import runpy, sys; "
+                "runpy.run_path(sys.argv[1], run_name='food_lp_import_check')"
+            ),
+            str(script_path),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
     )
 
-    assert matrix.tolist() == [[-16.0]]
-    assert limits.tolist() == [-130]
+    assert result.returncode == 0, result.stderr

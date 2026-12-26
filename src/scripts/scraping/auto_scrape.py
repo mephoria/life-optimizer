@@ -1,7 +1,12 @@
 import csv
 import time
 import random
+import sys
 from pathlib import Path
+
+SOURCE_ROOT = Path(__file__).resolve().parents[2]
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
 
 import undetected_chromedriver as uc
 import logging
@@ -28,6 +33,31 @@ def record_failed_url(page_number, count, url, failed_csv_path):
     with Path(failed_csv_path).open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow([page_number, count, url])
+
+
+def read_url_list(url_list_path):
+    url_list_path = Path(url_list_path)
+    if not url_list_path.is_file():
+        raise FileNotFoundError(f"URL list not found: {url_list_path}")
+
+    with url_list_path.open("r", encoding="utf-8-sig") as file:
+        return [line.strip() for line in file if line.strip()]
+
+
+def remove_url_from_list(url_list_path, url):
+    url_list_path = Path(url_list_path)
+    with url_list_path.open("r", encoding="utf-8-sig") as file:
+        lines = file.readlines()
+
+    for index, line in enumerate(lines):
+        if line.strip() == url:
+            del lines[index]
+            break
+    else:
+        raise ValueError(f"URL not found in list while removing it: {url}")
+
+    with url_list_path.open("w", encoding="utf-8") as file:
+        file.writelines(lines)
 
 
 def extract_product_links(html, base_url):
@@ -151,6 +181,7 @@ if __name__ == "__main__":
     scraper_config = config["scraper"]
     paths = config["paths"]
     json_path = resolve_config_path(paths["products_json"])
+    url_list_path = resolve_config_path(paths["nofrills_urls_txt"])
     failed_csv_path = resolve_config_path(paths["failed_urls_csv"])
     log_path = resolve_config_path(paths["scraper_log"])
 
@@ -166,57 +197,38 @@ if __name__ == "__main__":
 
     try:
         initialize_failed_csv(failed_csv_path)
+        urls = read_url_list(url_list_path)
+        total = len(urls)
 
-        for page_number in range(
-            scraper_config["page_start"],
-            scraper_config["page_end"],
-        ):
-
-            driver = uc.Chrome(
-                headless=scraper_config["headless"],
-                use_subprocess=scraper_config["use_subprocess"],
-                version_main=scraper_config["browser_version_main"],
-            )
-
-            links = get_links(scraper_config["search_url"], driver, scraper_config)
-
-            detail = f"Read Page {page_number} with {len(links)} items."
-            logging.info(detail)
-            print(detail)
-
-            count = 0
-
-            for url in links:
-                if count % scraper_config["browser_restart_interval"] == 0:
-                    if driver is not None:
-                        driver.quit()
-
-                    driver = uc.Chrome(
-                        headless=scraper_config["headless"],
-                        use_subprocess=scraper_config["use_subprocess"],
-                        version_main=scraper_config["browser_version_main"],
-                    )
-
-                count += 1
-
-                result = url_to_json_with_retry(
-                    url=url,
-                    driver=driver,
-                    page_number=page_number,
-                    count=count,
-                    json_path=json_path,
-                    failed_csv_path=failed_csv_path,
-                    scraper_config=scraper_config,
+        for count, url in enumerate(urls, start=1):
+            if (
+                driver is None
+                or (count - 1) % scraper_config["browser_restart_interval"] == 0
+            ):
+                if driver is not None:
+                    driver.quit()
+                driver = uc.Chrome(
+                    headless=scraper_config["headless"]
                 )
 
-                if result:
-                    success += 1
+            result = url_to_json_with_retry(
+                url=url,
+                driver=driver,
+                page_number="URL list",
+                count=count,
+                json_path=json_path,
+                failed_csv_path=failed_csv_path,
+                scraper_config=scraper_config,
+            )
 
-                detail = f"[PAGE #{page_number}] [Item: {count}/{len(links)}]"
-                logging.info(detail)
-                print(detail)
+            if result:
+                success += 1
 
-            driver.quit()
+            remove_url_from_list(url_list_path, url)
+            status = "completed" if result else "failed (recorded in CSV)"
+            detail = f"[URL {count}/{total}] {status}: {url}"
+            logging.info(detail)
+            print(detail)
 
     finally:
         if driver is not None:

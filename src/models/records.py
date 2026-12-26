@@ -2,13 +2,19 @@ from dataclasses import dataclass, asdict
 from datetime import datetime, date
 from typing import Literal
 from difflib import get_close_matches
-
-from models.food import Macronutrients, MicronutrientsPercent, Quantity, FatBreakdown, CarbohydrateBreakdown, consumption_price
-from dataclasses import dataclass, asdict, fields, replace
+import sys
+from pathlib import Path
 
 import os
 import csv
 import json
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from models.food import Macronutrients, MicronutrientsPercent, Quantity, FatBreakdown, CarbohydrateBreakdown, consumption_price
+from dataclasses import dataclass, asdict, fields, replace
 
 from inputs.load_configs import load_config, resolve_config_path
 

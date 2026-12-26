@@ -128,6 +128,7 @@ def _validate_config(config, config_path):
     for field in (
         "project_root",
         "products_json",
+        "nofrills_urls_txt",
         "weight_csv",
         "food_intake_csv",
         "element_dri_json",
@@ -230,7 +231,6 @@ def _validate_config(config, config_path):
 
     target_fields = {
         "protein_intake": ("number", 0, None),
-        "protein_pct": ("number", 0, 100),
         "carb_pct": ("number", 0, 100),
         "fat_pct": ("number", 0, 100),
         "alpha_linolenic_acid_n3": ("number", 0, None),
@@ -250,23 +250,18 @@ def _validate_config(config, config_path):
             errors,
             required=not is_optional,
             minimum=minimum,
-            minimum_exclusive=field in {"protein_intake", "protein_pct"},
+            minimum_exclusive=field == "protein_intake",
             maximum=maximum,
             allow_none=is_optional,
         )
         if is_optional:
             targets.setdefault(field, None)
 
-    macro_percentages = (
-        targets.get("protein_pct"),
-        targets.get("carb_pct"),
-        targets.get("fat_pct"),
-    )
+    macro_percentages = (targets.get("carb_pct"), targets.get("fat_pct"))
     if all(isinstance(value, (int, float)) for value in macro_percentages):
-        if not math.isclose(sum(macro_percentages), 100.0):
+        if sum(macro_percentages) > 100:
             errors.append(
-                "[optimization.targets]: protein_pct, carb_pct, and fat_pct "
-                "must sum to 100."
+                "[optimization.targets]: carb_pct + fat_pct must not exceed 100."
             )
 
     _check(

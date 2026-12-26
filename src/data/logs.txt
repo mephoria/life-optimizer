@@ -26194,3 +26194,61 @@
 2026-09-17 19:24:08,297 [INFO] [PAGE #209] [Item: 96/97]
 2026-09-17 19:25:36,602 [INFO] Merged 'Smooth Peanut Butter' into products.json under Home > Food > Pantry > Honey, Syrups & Spreads > Nut & Seed Butters
 2026-09-17 19:25:36,650 [INFO] [PAGE #209] [Item: 97/97]
+2026-12-25 20:25:40,546 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 20:26:52,038 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 20:27:37,599 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 20:27:55,157 [INFO] Merged 'Whole Wheat Large Tortillas' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Bakery > Wraps, Flatbread & Pizza Crust > Tortillas & Wraps
+2026-12-25 20:27:55,159 [INFO] [URL 1/4] completed: https://www.nofrills.ca/en/whole-wheat-large-tortillas/p/20276307_EA?source=nspt
+2026-12-25 20:28:09,270 [INFO] Merged 'Extra Lean Ground Beef' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Meat > Beef > Ground Beef & Patties
+2026-12-25 20:28:09,271 [INFO] [URL 2/4] completed: https://www.nofrills.ca/en/extra-lean-ground-beef/p/21604812_EA?source=nspt
+2026-12-25 20:28:23,977 [INFO] Merged 'Mild Salsa' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > International Foods > Mexican > Salsa
+2026-12-25 20:28:23,978 [INFO] [URL 3/4] completed: https://www.nofrills.ca/en/mild-salsa/p/20088698002_EA?source=nspt
+2026-12-25 20:28:40,369 [INFO] Merged 'Marble Farmer's Cheese' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Dairy & Eggs > Cheese > Cheese Blocks
+2026-12-25 20:28:40,370 [INFO] [URL 4/4] completed: https://www.nofrills.ca/en/marble-farmer-s-cheese/p/21289745_EA?source=nspt
+2026-12-25 20:41:29,368 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 20:41:46,543 [INFO] Merged 'Chicken Breast Boneless & Skinless, Club Pack' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Meat > Chicken & Turkey > Chicken Breasts
+2026-12-25 20:41:46,545 [INFO] [URL 1/5] completed: https://www.nofrills.ca/en/chicken-breast-boneless-skinless-club-pack/p/20654124_KG?source=nspt
+2026-12-25 20:41:58,737 [INFO] Merged 'Original Plain 6% Balkan Style Yogurt Tub' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Dairy & Eggs > Yogurt
+2026-12-25 20:41:58,738 [INFO] [URL 2/5] completed: https://www.nofrills.ca/en/original-plain-6-balkan-style-yogurt-tub/p/20165226001_EA?source=nspt
+2026-12-25 20:42:12,289 [INFO] Merged '2% Milk' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Dairy & Eggs > Milk & Cream > Regular Milk
+2026-12-25 20:42:12,290 [INFO] [URL 3/5] completed: https://www.nofrills.ca/en/2-milk/p/20188873_EA?source=nspt
+2026-12-25 20:42:27,499 [INFO] Merged 'Honeycrisp Apples' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Fruits > Apples
+2026-12-25 20:42:27,500 [INFO] [URL 4/5] completed: https://www.nofrills.ca/en/honeycrisp-apples/p/20132621001_KG?source=nspt
+2026-12-25 20:42:43,952 [INFO] Merged 'Fusilli' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Pasta & Pasta Sauce > Dry Pasta
+2026-12-25 20:42:43,954 [INFO] [URL 5/5] completed: https://www.nofrills.ca/en/fusilli/p/20315613010_EA?source=nspt
+2026-12-25 20:47:58,328 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 20:48:17,096 [INFO] Merged 'Lean Ground Beef, Club Pack' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Meat > Beef > Ground Beef & Patties
+2026-12-25 20:48:17,097 [INFO] [URL 1/8] completed: https://www.nofrills.ca/en/lean-ground-beef-club-pack/p/20358065_KG?source=nspt
+2026-12-25 20:48:28,641 [INFO] Merged 'Spinach, Bunched' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > International & Specialty Vegetables > South Asian
+2026-12-25 20:48:28,642 [INFO] [URL 2/8] completed: https://www.nofrills.ca/en/spinach-bunched/p/20162840001_EA?source=nspt
+2026-12-25 20:48:44,037 [INFO] Merged 'Mandarin Oranges, 2 lb bag' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Fruits > Oranges & Citrus > Citrus
+2026-12-25 20:48:44,038 [INFO] [URL 3/8] completed: https://www.nofrills.ca/en/mandarin-oranges-2-lb-bag/p/20099819001_EA?source=nspt
+2026-12-25 20:48:58,336 [INFO] Merged 'Eggs, Medium' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Dairy & Eggs > Egg & Egg Substitutes > Whole Eggs
+2026-12-25 20:48:58,337 [INFO] [URL 4/8] completed: https://www.nofrills.ca/en/eggs-medium/p/21685186001_EA?source=nspt
+2026-12-25 20:49:12,172 [INFO] Merged 'Unsalted Dry Roasted California Almonds' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Bulk Nuts and Candy
+2026-12-25 20:49:12,174 [INFO] [URL 5/8] completed: https://www.nofrills.ca/en/unsalted-dry-roasted-california-almonds/p/21408065_EA?source=nspt
+2026-12-25 20:49:26,372 [INFO] Merged 'Red Peppers' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Tomatoes & Peppers > Peppers
+2026-12-25 20:49:26,373 [INFO] [URL 6/8] completed: https://www.nofrills.ca/en/red-peppers/p/20007535001_KG?source=nspt
+2026-12-25 20:49:39,071 [INFO] Merged 'Jalapeno Peppers' into C:\projects\life-optimizer\src\data\products.json under Home > Food > International Foods > Latin American Foods
+2026-12-25 20:49:39,072 [INFO] [URL 7/8] completed: https://www.nofrills.ca/en/jalapeno-peppers/p/20088387001_KG?source=nspt
+2026-12-25 20:49:54,736 [INFO] Merged 'Atlantic Salmon Fillet' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fish & Seafood > Salmon
+2026-12-25 20:49:54,736 [INFO] [URL 8/8] completed: https://www.nofrills.ca/en/atlantic-salmon-fillet/p/21634491_EA?source=nspt
+2026-12-25 21:01:00,722 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 21:01:20,269 [INFO] Merged 'Pinto Beans' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Dried Beans, Vegetables & Grains > Dried Beans
+2026-12-25 21:01:20,270 [INFO] [URL 1/4] completed: https://www.nofrills.ca/en/pinto-beans/p/20629493_EA?source=nspt
+2026-12-25 21:01:34,542 [INFO] Merged 'Green Lentils' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Dried Beans, Vegetables & Grains > Dried Beans
+2026-12-25 21:01:34,543 [INFO] [URL 2/4] completed: https://www.nofrills.ca/en/green-lentils/p/20629679_EA?source=nspt
+2026-12-25 21:01:47,752 [INFO] Merged 'Avocado Bag' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Fruits > Avocado & Tropical Fruits > Avocado
+2026-12-25 21:01:47,753 [INFO] [URL 3/4] completed: https://www.nofrills.ca/en/avocado-bag/p/21644936001_EA?source=nspt
+2026-12-25 21:02:00,947 [INFO] Merged 'Pink Salmon Fillets' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fish & Seafood > Salmon
+2026-12-25 21:02:00,948 [INFO] [URL 4/4] completed: https://www.nofrills.ca/en/pink-salmon-fillets/p/21314740_EA?source=nspt
+2026-12-25 21:18:18,442 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 21:18:35,895 [INFO] Merged 'Yellow Potato, 10 lb Bag' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Potatos & Onions > Potatoes
+2026-12-25 21:18:35,896 [INFO] [URL 1/3] completed: https://www.nofrills.ca/en/yellow-potato-10-lb-bag/p/20601017001_EA?source=nspt
+2026-12-25 21:18:46,457 [INFO] Merged 'Walnuts' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Dried Fruits & Nuts > Dried Nuts
+2026-12-25 21:18:46,458 [INFO] [URL 2/3] completed: https://www.nofrills.ca/en/walnuts/p/20123893001_KG?source=nspt
+2026-12-25 21:18:57,039 [INFO] Merged 'White Mushrooms' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Mushrooms
+2026-12-25 21:18:57,039 [INFO] [URL 3/3] completed: https://www.nofrills.ca/en/white-mushrooms/p/21021499_EA?source=nspt
+2026-12-25 21:33:31,227 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-25 21:33:51,690 [INFO] Merged 'Zero Ultra' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Drinks > Sports & Energy > Energy Drinks
+2026-12-25 21:33:51,691 [INFO] [URL 1/1] completed: https://www.nofrills.ca/en/zero-ultra/p/20938521_EA?source=nspt&search-bar=monster&storeId=3640&cartId=b4d42054-50c7-4f26-bf39-9a15844f5a3a

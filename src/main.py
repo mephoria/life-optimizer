@@ -1,5 +1,13 @@
-from models.records import WeightRecord
+import sys
+from pathlib import Path
+
+SOURCE_ROOT = Path(__file__).resolve().parent
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
 from datetime import date
+
+from models.records import WeightRecord
 from inputs.load_configs import load_config, resolve_config_path
 
 
