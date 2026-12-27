@@ -19,6 +19,15 @@ from dataclasses import dataclass, asdict, fields, replace
 from inputs.load_configs import load_config, resolve_config_path
 
 
+def end_last_line(path):
+    """Terminate the file's last line so an appended row starts on its own line."""
+    with open(path, "rb+") as file:
+        if file.seek(0, os.SEEK_END):
+            file.seek(-1, os.SEEK_END)
+            if file.read(1) != b"\n":
+                file.write(b"\n")
+
+
 @dataclass
 class WeightRecord:
     date: datetime
@@ -43,6 +52,7 @@ class WeightRecord:
                 writer.writerow([self.date, self.weight, self.unit])
 
         if exists:
+            end_last_line(csv_path)
             with open(csv_path, 'a', newline='', encoding='utf-8') as file:
                 writer = csv.writer(file)
                 writer.writerow([self.date, self.weight, self.unit])
@@ -74,6 +84,7 @@ class WorkoutRecord:
                     writer.writerow([self.date, self.type, self.weight, self.unit, self.reps])
     
             if exists:
+                end_last_line(csv_path)
                 with open(csv_path, 'a', newline='', encoding='utf-8') as file:
                     writer = csv.writer(file)
 
@@ -191,6 +202,7 @@ class ConsumptionRecord:
                     "schema. Add a 'price' column with blank values to the "
                     "existing file, or write to a new file."
                 )
+            end_last_line(csv_path)
 
         with open(csv_path, "a", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=fieldnames)

@@ -1,6 +1,6 @@
 [metrics]
 weight_kg = 95
-height_cm = 183
+height_cm = 185
 age = 22
 activity_level = 'inactive'
 gender = 'male'
