@@ -1,9 +1,20 @@
-# Life Optimizer
+# Life Optimizer v2
 
 Life Optimizer is a personal food, weight, and workout tracker. Its Jupyter
 notebook demonstrates how to load the food catalog, record daily activity,
 inspect nutrition, manage meals in a virtual fridge, and add or update product
 data.
+
+## What's new?
+- Batch inputs
+- Concentrated universe
+- Centralized config for hardcoded controls
+- Linear Program bound construction refactor
+
+## What's coming next?
+- Smarter constraints
+- Functionality to plan around what had already been consumed
+- Further analysis into the universe of food
 
 ## Setup
 

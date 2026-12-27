@@ -1,0 +1,2 @@
+.\.venv\Scripts\python.exe .\src\scripts\daily_log.py --dry-run
+.\.venv\Scripts\python.exe .\src\scripts\daily_log.py

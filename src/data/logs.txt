@@ -26255,6 +26255,32 @@
 2026-12-25 22:19:35,805 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
 2026-12-25 22:19:53,611 [INFO] Merged 'Oregano' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Herbs
 2026-12-25 22:19:53,613 [INFO] [URL 1/1] completed: https://www.nofrills.ca/en/oregano/p/21184838_EA?source=nspt&search-bar=oregano&storeId=3640&cartId=b4d42054-50c7-4f26-bf39-9a15844f5a3a
+2026-12-26 09:27:45,958 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-26 09:28:05,679 [INFO] Merged 'Quick 100% Whole Grain Oats' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Cereal & Breakfast > Oatmeal & Hot Cereals
+2026-12-26 09:28:05,680 [INFO] [URL 1/3] completed: https://www.nofrills.ca/en/quick-100-whole-grain-oats/p/20923828_EA?source=nspt
+2026-12-26 09:28:21,413 [INFO] Merged 'Bananas, Bunch' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Fruits > Bananas
+2026-12-26 09:28:21,414 [INFO] [URL 2/3] completed: https://www.nofrills.ca/en/bananas-bunch/p/20175355001_KG?source=nspt
+2026-12-26 09:28:35,213 [INFO] Merged 'Ground Cinnamon' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Spices & Seasonings
+2026-12-26 09:28:35,214 [INFO] [URL 3/3] completed: https://www.nofrills.ca/en/ground-cinnamon/p/20618677_EA?source=nspt
+2026-12-26 09:40:51,823 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-26 09:41:12,964 [INFO] Merged 'Cottage Cheese' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Dairy & Eggs > Cheese
+2026-12-26 09:41:12,965 [INFO] [URL 1/3] completed: https://www.nofrills.ca/en/cottage-cheese/p/20183991002_EA?source=nspt
+2026-12-26 09:41:26,991 [INFO] Merged 'Clover Honey' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Natural and Organic > Cereals, Spreads & Syrups > Spread > Honey
+2026-12-26 09:41:26,993 [INFO] [URL 2/3] completed: https://www.nofrills.ca/en/clover-honey/p/20302772002_EA?source=nspt&search-bar=honey&storeId=3640&cartId=b4d42054-50c7-4f26-bf39-9a15844f5a3a
+2026-12-26 09:41:39,295 [INFO] Merged 'Unsalted Butter' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Dairy & Eggs > Butter & Spreads > Butter
+2026-12-26 09:41:39,296 [INFO] [URL 3/3] completed: https://www.nofrills.ca/en/unsalted-butter/p/20296112005_EA?source=nspt
+2026-12-26 09:43:30,001 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-26 09:43:49,885 [INFO] Merged 'Lentils' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Canned & Pickled > Canned Beans
+2026-12-26 09:43:49,886 [INFO] [URL 1/3] completed: https://www.nofrills.ca/en/lentils/p/20313447003_EA?source=nspt
+2026-12-26 09:44:01,058 [INFO] Merged 'Red Split Lentils' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Dried Beans, Vegetables & Grains > Dried Beans
+2026-12-26 09:44:01,059 [INFO] [URL 2/3] completed: https://www.nofrills.ca/en/red-split-lentils/p/20629496_EA?source=nspt
+2026-12-26 09:44:49,686 [INFO] Merged 'Organics Red Lentils' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Pasta & Pasta Sauce > Natural and Organic
+2026-12-26 09:44:49,687 [INFO] [URL 3/3] completed: https://www.nofrills.ca/en/organic-lentils/p/21122805_EA?source=nspt
+2026-12-26 11:02:46,440 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-26 11:03:06,492 [INFO] Merged 'Smooth Peanut Butter' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Honey, Syrups & Spreads > Nut & Seed Butters
+2026-12-26 11:03:06,494 [INFO] [URL 1/2] completed: https://www.nofrills.ca/en/smooth-peanut-butter/p/20039581001_EA?source=nspt
+2026-12-26 11:03:20,930 [INFO] Merged 'Raspberry Jam' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Honey, Syrups & Spreads > Jams & Sweet Spreads
+2026-12-26 11:03:20,931 [INFO] [URL 2/2] completed: https://www.nofrills.ca/en/raspberry-jam/p/20307313006_EA?source=nspt
 2026-12-26 13:44:54,782 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
 2026-12-26 13:45:14,831 [INFO] Merged 'Red Delicious Apples' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Fruits > Apples
 2026-12-26 13:45:14,833 [INFO] [URL 1/4] completed: https://www.nofrills.ca/en/red-delicious-apples/p/20073899001_KG?source=nspt
