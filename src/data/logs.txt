@@ -26255,3 +26255,27 @@
 2026-12-25 22:19:35,805 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
 2026-12-25 22:19:53,611 [INFO] Merged 'Oregano' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Herbs
 2026-12-25 22:19:53,613 [INFO] [URL 1/1] completed: https://www.nofrills.ca/en/oregano/p/21184838_EA?source=nspt&search-bar=oregano&storeId=3640&cartId=b4d42054-50c7-4f26-bf39-9a15844f5a3a
+2026-12-26 13:44:54,782 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-26 13:45:14,831 [INFO] Merged 'Red Delicious Apples' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Fruits > Apples
+2026-12-26 13:45:14,833 [INFO] [URL 1/4] completed: https://www.nofrills.ca/en/red-delicious-apples/p/20073899001_KG?source=nspt
+2026-12-26 13:45:29,690 [INFO] Merged '14 Grain Bread' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Bakery > Bread > Whole Grain & Multi Grain Bread
+2026-12-26 13:45:29,691 [INFO] [URL 2/4] completed: https://www.nofrills.ca/en/14-grain-bread/p/21178642_EA?source=nspt
+2026-12-26 13:45:41,048 [INFO] Merged 'Pitted Honey Dates' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Dried Fruits & Nuts > Dried Fruits
+2026-12-26 13:45:41,049 [INFO] [URL 3/4] completed: https://www.nofrills.ca/en/pitted-honey-dates/p/20772841_EA?source=nspt
+2026-12-26 13:45:53,550 [INFO] Merged 'Dried Turkish Figs' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Dried Fruits & Nuts > Dried Fruits
+2026-12-26 13:45:53,551 [INFO] [URL 4/4] completed: https://www.nofrills.ca/en/dried-turkish-figs/p/20599942_EA?source=nspt
+2026-12-26 13:52:17,625 [INFO] patching driver executable C:\Users\sdeni\appdata\roaming\undetected_chromedriver\undetected_chromedriver.exe
+2026-12-26 13:52:40,757 [INFO] Merged 'Romaine Lettuce' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Lettuce & Leafy Vegetables > Lettuce
+2026-12-26 13:52:40,758 [INFO] [URL 1/7] completed: https://www.nofrills.ca/en/romaine-lettuce/p/20065036001_EA?source=nspt
+2026-12-26 13:52:51,896 [INFO] Merged 'Tomato On The Vine Red (1 Bunch)' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Tomatoes & Peppers > Tomatoes
+2026-12-26 13:52:51,897 [INFO] [URL 2/7] completed: https://www.nofrills.ca/en/tomato-on-the-vine-red-1-bunch/p/20026703001_KG?source=nspt
+2026-12-26 13:53:06,497 [INFO] Merged 'Grape Tomato' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Tomatoes & Peppers > Tomatoes
+2026-12-26 13:53:06,498 [INFO] [URL 3/7] completed: https://www.nofrills.ca/en/grape-tomato/p/20840038001_EA?source=nspt
+2026-12-26 13:53:20,715 [INFO] Merged 'Diced Tomatoes' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Canned & Pickled > Canned Tomatoes & Vegetables > Canned Tomatoes
+2026-12-26 13:53:20,716 [INFO] [URL 4/7] completed: https://www.nofrills.ca/en/diced-tomatoes/p/20314629001_EA?source=nspt
+2026-12-26 13:53:34,028 [INFO] Merged 'Diced Tomatoes' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Pantry > Canned & Pickled > Canned Tomatoes & Vegetables > Canned Tomatoes
+2026-12-26 13:53:34,029 [INFO] [URL 5/7] completed: https://www.nofrills.ca/en/diced-tomatoes/p/20600787_EA?source=nspt
+2026-12-26 13:53:44,698 [INFO] Merged 'Red Onions, 3 lb Bag' into C:\projects\life-optimizer\src\data\products.json under Home > Food > International Foods > South Asian Foods > Fruits & Vegetables
+2026-12-26 13:53:44,699 [INFO] [URL 6/7] completed: https://www.nofrills.ca/en/red-onions-3-lb-bag/p/20811362001_EA?source=nspt
+2026-12-26 13:53:59,152 [INFO] Merged 'Red Onion' into C:\projects\life-optimizer\src\data\products.json under Home > Food > Fruits & Vegetables > Fresh Vegetables > Potatos & Onions > Onions
+2026-12-26 13:53:59,153 [INFO] [URL 7/7] completed: https://www.nofrills.ca/en/red-onion/p/20134101001_KG?source=nspt

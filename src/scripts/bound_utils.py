@@ -1,5 +1,8 @@
+import csv
 import json
 import sys
+from dataclasses import fields
+from datetime import date
 from pathlib import Path
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
@@ -8,6 +11,7 @@ if str(SOURCE_ROOT) not in sys.path:
 
 from inputs.load_configs import load_config, resolve_config_path
 from models.lp_bounds import NutrientBounds
+from models.records import ConsumptionRecord
 
 
 _DRI_SOURCES = (
@@ -30,6 +34,120 @@ _DRI_SOURCES = (
         ),
     ),
 )
+
+def _quantity_value(quantity) -> float:
+    if quantity is None or quantity.value is None:
+        return 0.0
+    return float(quantity.value)
+
+
+def _field_value(parent, field: str) -> float:
+    return _quantity_value(getattr(parent, field, None))
+
+
+def _record_nutrients(record: ConsumptionRecord) -> dict[str, float]:
+    macros = record.macronutrients
+    fat = getattr(macros, "fat", None)
+    carbohydrate = getattr(macros, "carbohydrate", None)
+
+    saturates = _field_value(fat, "saturates")
+    trans = _field_value(fat, "trans")
+    total_carbohydrate = _field_value(carbohydrate, "total")
+    fiber = _field_value(carbohydrate, "fiber")
+    values = {
+        "calories": float(record.calories),
+        "fat_total": _field_value(fat, "total"),
+        "saturates": saturates,
+        "trans": trans,
+        "saturates_trans": saturates + trans,
+        "monounsaturates": _field_value(fat, "monounsaturates"),
+        "polyunsaturates": _field_value(fat, "polyunsaturates"),
+        "omega_3_fatty_acids": _field_value(fat, "omega_3_fatty_acids"),
+        "total_carbohydrate": total_carbohydrate,
+        "sugars": _field_value(carbohydrate, "sugars"),
+        "fiber": fiber,
+        "other_carbohydrate": _field_value(
+            carbohydrate, "other_carbohydrate"
+        ),
+        "carbohydrate_digestible": max(0.0, total_carbohydrate - fiber),
+        "protein": _field_value(macros, "protein"),
+        "potassium": _field_value(macros, "potassium"),
+        "cholesterol": _field_value(macros, "cholesterol"),
+        "sodium": _field_value(macros, "sodium"),
+    }
+    micros = record.micronutrients_percent
+    if micros is not None:
+        values.update({
+            field.name: _field_value(micros, field.name)
+            for field in fields(micros)
+        })
+    return values
+
+
+def get_consumed_nutrients(config=None) -> dict[str, float]:
+    """Return today's logged intake, summed in the LP's nutrient units."""
+    config = load_config() if config is None else config
+    intake_path = resolve_config_path(
+        config["paths"]["food_intake_csv"],
+        field_name="[paths].food_intake_csv",
+    )
+    if not intake_path.exists():
+        return {}
+
+    required_columns = {
+        "date",
+        "item",
+        "amount",
+        "calories",
+        "macronutrients",
+        "micronutrients_percent",
+    }
+    consumed: dict[str, float] = {}
+    today = date.today()
+    with intake_path.open("r", newline="", encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+        if reader.fieldnames is None:
+            raise ValueError(f"{intake_path}: food intake CSV is empty.")
+        missing_columns = required_columns.difference(reader.fieldnames)
+        if missing_columns:
+            missing = ", ".join(sorted(missing_columns))
+            raise ValueError(
+                f"{intake_path}: food intake CSV is missing columns: {missing}."
+            )
+
+        for line_number, row in enumerate(reader, start=2):
+            if row is None or not any(
+                value and value.strip() for value in row.values()
+            ):
+                continue
+            try:
+                recorded_date = date.fromisoformat(row["date"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"{intake_path} row {line_number}: date must use YYYY-MM-DD."
+                ) from exc
+            if recorded_date != today:
+                continue
+
+            try:
+                record = ConsumptionRecord.from_csv_row(row)
+                nutrients = _record_nutrients(record)
+            except (AttributeError, KeyError, TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"{intake_path} row {line_number}: invalid food intake "
+                    f"record: {exc}"
+                ) from exc
+            for nutrient, amount in nutrients.items():
+                consumed[nutrient] = consumed.get(nutrient, 0.0) + amount
+
+    return consumed
+
+
+def remaining_bound(bound: float | None, consumed: float) -> float | None:
+    """Reduce a daily limit by consumed nutrients, with a floor of zero."""
+    if bound is None:
+        return None
+    return max(0.0, bound - consumed)
 
 
 def read_toml():
@@ -106,13 +224,19 @@ def _dri_amount(value, weight_kg: float) -> float | None:
     return value
 
 
-def get_ranges(config=None) -> dict[str, NutrientBounds]:
+def get_ranges(
+    config=None,
+    *,
+    consumed_nutrients: dict[str, float] | None = None,
+) -> dict[str, NutrientBounds]:
     """Return Health Canada DRI bounds for nutrients measured in LP units.
 
     Food micronutrients are stored as label %DV, so their absolute DRI amounts
     are intentionally excluded here; those limits remain configured in %DV.
     """
     config = load_config() if config is None else config
+    if consumed_nutrients is None:
+        consumed_nutrients = get_consumed_nutrients(config)
     metrics = config["metrics"]
     age = metrics["age"]
     gender = f"{metrics['gender']}s"
@@ -145,8 +269,14 @@ def get_ranges(config=None) -> dict[str, NutrientBounds]:
             upper_bound = _dri_amount(values.get("UL"), metrics["weight_kg"])
             if lower_bound is not None or upper_bound is not None:
                 bounds[nutrient] = NutrientBounds(
-                    lower_bound=lower_bound,
-                    upper_bound=upper_bound,
+                    lower_bound=remaining_bound(
+                        lower_bound,
+                        consumed_nutrients.get(nutrient, 0.0),
+                    ),
+                    upper_bound=remaining_bound(
+                        upper_bound,
+                        consumed_nutrients.get(nutrient, 0.0),
+                    ),
                 )
 
     return bounds

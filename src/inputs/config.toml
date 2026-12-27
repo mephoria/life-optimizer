@@ -1,12 +1,12 @@
 [metrics]
-weight_kg = 88.5
-height_cm = 172
+weight_kg = 95
+height_cm = 185
 age = 22
 activity_level = 'inactive'
 gender = 'male'
 
 [weight]
-value = 195
+value = 210.8
 unit = "lb"
 
 # Relative paths are resolved from this file.
@@ -49,7 +49,7 @@ poll_interval_seconds = 0.5
 
 [optimization.targets]
 # Protein is a fixed grams-per-day target; carbohydrate and fat are calorie shares.
-protein_intake = 150
+protein_intake = 200
 carb_pct = 35
 fat_pct = 30
 alpha_linolenic_acid_n3 = 1.6
@@ -60,7 +60,7 @@ sodium_ub = 2300
 
 [optimization.constraints]
 macro_tolerance = 0.0
-micronutrient_lower_pct_dv = 70
+micronutrient_lower_pct_dv = 85
 micronutrient_upper_pct_dv = 100
 saturates_trans_upper_calorie_pct = 10
 polyunsaturates_upper_calorie_pct = 11.2

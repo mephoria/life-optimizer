@@ -55,7 +55,13 @@ if str(SOURCE_ROOT) not in sys.path:
 from inputs.load_configs import load_config
 from models.food import FoodItem, parse_foods, extract_measurement, _get_quantity_value
 from models.lp_bounds import LPBounds, LPConstraint, LPProfile, NutrientBounds
-from scripts.bound_utils import estimate_maintanence, get_ranges, life_stage_for_age
+from scripts.bound_utils import (
+    estimate_maintanence,
+    get_consumed_nutrients,
+    get_ranges,
+    life_stage_for_age,
+    remaining_bound,
+)
 
 NUTRIENT_PATHS = {
     "calories": ("calories",),
@@ -202,7 +208,8 @@ def build_lp_bounds(config=None) -> LPBounds:
         total_calories=estimate_maintanence(config),
         **optimization["targets"],
     )
-    dri_ranges = get_ranges(config)
+    consumed_nutrients = get_consumed_nutrients(config)
+    dri_ranges = get_ranges(config, consumed_nutrients=consumed_nutrients)
     nutrient_bounds = {
         nutrient: NutrientBounds()
         for nutrient in LP_NUTRIENT_KEYS
@@ -251,16 +258,28 @@ def build_lp_bounds(config=None) -> LPBounds:
         _merge_nutrient_bounds(
             nutrient_bounds,
             nutrient,
-            lower_bound,
-            upper_bound,
+            remaining_bound(
+                lower_bound,
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
+            remaining_bound(
+                upper_bound,
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
         )
 
     for nutrient in MICRONUTRIENT_KEYS:
         _merge_nutrient_bounds(
             nutrient_bounds,
             nutrient,
-            lower_bound=settings["micronutrient_lower_pct_dv"],
-            upper_bound=settings["micronutrient_upper_pct_dv"],
+            lower_bound=remaining_bound(
+                settings["micronutrient_lower_pct_dv"],
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
+            upper_bound=remaining_bound(
+                settings["micronutrient_upper_pct_dv"],
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
         )
 
     for nutrient, bounds in dri_ranges.items():
