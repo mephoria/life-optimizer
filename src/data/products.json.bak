@@ -1248781,6 +1248781,71 @@
           }
         },
         "breadcrumb": []
+      },
+      {
+        "name": "Tahini's Chicken Shawarma Wrap – Old School",
+        "price": 11.99,
+        "price_display": "$11.99",
+        "comparison_prices": [
+          {
+            "value": null,
+            "unit": null
+          }
+        ],
+        "average_weight": null,
+        "product_number": null,
+        "description": null,
+        "ingredients": {
+          "raw": null,
+          "items": []
+        },
+        "nutrients": {
+          "per": "375 g",
+          "calories": "729 kcal",
+          "macronutrients": {
+            "fat": {
+              "total": "30 g",
+              "saturates": "3 g",
+              "+ trans": "1 g",
+              "monounsaturates": "0 g",
+              "polyunsaturates": "0 g",
+              "omega-3 fatty acids": "0 g"
+            },
+            "carbohydrate": {
+              "total": "83 g",
+              "sugars": "6 g",
+              "fiber": "5 g",
+              "other carbohydrate": "0 g"
+            },
+            "protein": "31 g",
+            "potassium": "0 mg",
+            "cholesterol": "0 mg",
+            "sodium": "894 mg"
+          },
+          "micronutrients_percent": {
+            "vitamin a": "0%",
+            "vitamin c": "0%",
+            "vitamin d": "0%",
+            "vitamin e": "0%",
+            "vitamin k": "0%",
+            "thiamine": "0%",
+            "riboflavin": "0%",
+            "niacin": "0%",
+            "vitamin b6": "0%",
+            "folate": "0%",
+            "vitamin b12": "0%",
+            "pantothenate": "0%",
+            "biotin": "0%",
+            "calcium": "0%",
+            "iron": "0%",
+            "phosphorus": "0%",
+            "magnesium": "0%",
+            "zinc": "0%",
+            "selenium": "0%",
+            "chromium": "0%"
+          }
+        },
+        "breadcrumb": []
       }
     ]
   }
