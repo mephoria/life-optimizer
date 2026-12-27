@@ -340,10 +340,10 @@ def build_food_row(
     return row
 
 
-def load_unique_foods() -> list:
+def load_unique_foods(path=None) -> list:
     seen = set()
     result = []
-    for item in parse_foods():
+    for item in parse_foods(path):
         if item.name in seen:
             continue
         n = item.nutrients

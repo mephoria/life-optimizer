@@ -1,14 +1,31 @@
-# Meal calculator
+# Life Optimizer interface
 
-From the repository root, run this command in a Python 3.10+ environment with
-`numpy` and `toml` from the project's requirements.
+From the repository root, run this command in a Python 3.10+ environment with the
+project's requirements installed. The planner needs `scipy`, and scraping needs
+Chrome and the scraper packages.
 
 ```sh
 python -B src/scripts/meal_ui.py
 ```
 
-Open [the calculator](http://127.0.0.1:8765/) locally. Use `--port 8766` if
+Open [the interface](http://127.0.0.1:8765/) locally. Use `--port 8766` if
 the default port is busy. Stop the server with Ctrl+C.
+
+| Section | What it does | Files it writes |
+|---|---|---|
+| Meal | Calculate a meal, log it, or add it to the fridge | `food_intake.csv`, `fridge.json` |
+| Log | Log weight, workouts and food, or import the batch sheets | `weight.csv`, `workouts.csv`, `food_intake.csv` |
+| Reports | Daily totals, weight trend, workouts, nutrients per dollar | None |
+| Fridge | Eat and log part of a stored meal, or remove it | `fridge.json`, `food_intake.csv` |
+| Planner | Suggest foods for the rest of today's targets | None |
+| Catalog | Add, edit, relabel and scrape foods | `products.json` and its `.bak`, `nofrills_urls.txt` |
+
+The first catalog change on a fresh clone creates `products.json` from the `.bak`.
+After that, this machine reads `products.json` and ignores later `.bak` updates.
+Log entries can't be edited or deleted here. Correct mistakes in the CSV files.
+The server accepts requests only from its own page on this machine.
+
+## Meal calculator
 
 - Select **Clear example** to start from scratch, or edit the example directly.
 - Search by food name. Press `/` to focus search and use the arrow keys and
@@ -23,11 +40,15 @@ the default port is busy. Stop the server with Ctrl+C.
   replaces the draft with an editable copy. Drafts and saved meals use local
   storage for the current host and port. Clearing site data removes them.
 
-The local server reads the configured food catalog on startup, falling back
-to its adjacent `.bak` if the main file is absent. Restart after changing the
-catalog. The UI uses the batch importer's food selection and the notebook's
-`ConsumptionRecord` calculations. It never imports a batch or writes to the
-catalog, intake logs, or fridge.
+The local server reads the configured food catalog, falling back to its
+adjacent `.bak` if the main file is absent. It rereads the file whenever it
+changes, and open pages pick up the new foods within a few seconds, with no
+restart or reload. Foods without a usable serving size, calories or nutrient
+data appear greyed out in search because they cannot be calculated. `products.json`
+is ignored by Git, so foods added on one machine do not reach another through
+a pull unless the `.bak` is also updated and committed. The UI
+uses the batch importer's food selection and the notebook's `ConsumptionRecord`
+calculations.
 
 <details>
 <summary>Artwork and generation prompts</summary>

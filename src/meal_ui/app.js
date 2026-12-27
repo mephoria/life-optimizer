@@ -10,12 +10,14 @@ const number = (value, digits = 1) => value.toLocaleString("en-CA", { maximumFra
 const energy = value => value == null ? "—" : number(value, 0) + " kcal";
 const quantity = q => q?.value == null ? "—" : number(q.value) + (q.unit === "%" ? "%" : " " + (q.unit || ""));
 const catalog = new Map();
+const usable = name => catalog.has(name) && !catalog.get(name).unavailable;
 const sample = [
   {name: "Chicken Breasts", amount: 180},
   {name: "Long Grain Brown Rice", amount: 65},
   {name: "Broccoli", amount: 100},
   {name: "Avocado", amount: 80},
 ];
+const mealButtons = ["save-button", "details-button", "log-button", "store-button"];
 let items = [];
 let summary = null;
 let isExample = false;
@@ -86,13 +88,13 @@ function search() {
   const term = normalize(query.value.trim());
   const words = term.split(/\s+/);
   if (term) {
-    const rank = food => food.search === term ? 0 : food.search.startsWith(term) ? 1 : 2;
+    const rank = food => food.unavailable ? 3 : food.search === term ? 0 : food.search.startsWith(term) ? 1 : 2;
     results = [...catalog.values()].filter(food => words.every(word => food.search.includes(word)))
       .sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length);
   } else {
     results = [...sample.map(item => item.name), "Bananas, Bunch", "Eggs, Medium", "Rolled Oats", "2% Milk"]
-      .map(name => catalog.get(name)).filter(Boolean);
-    if (!results.length) results = [...catalog.values()].slice(0, 8);
+      .filter(usable).map(name => catalog.get(name));
+    if (!results.length) results = [...catalog.values()].filter(food => !food.unavailable).slice(0, 8);
   }
   $("result-label").textContent = !results.length ? "No foods found. Try a shorter name." :
     !term ? "Suggestions" : results.length > 60 ? "Top 60 matches · Type more to narrow the list" :
@@ -106,7 +108,9 @@ function search() {
     option.id = "food-" + index;
     option.innerHTML = '<span class="picture" aria-hidden="true"></span><div><span class="name"></span><br><small></small></div><svg><use href="#plus"/></svg>';
     option.querySelector(".name").textContent = food.name;
-    option.querySelector("small").textContent = energy(food.calories) + " per " + food.serving + " " + food.unit;
+    option.querySelector("small").textContent = food.unavailable ? "In the catalog, but missing usable nutrition data" :
+      energy(food.calories) + " per " + food.serving + " " + food.unit;
+    if (food.unavailable) option.setAttribute("aria-disabled", "true");
     drawPicture(option.firstChild, food.name);
     option.onclick = () => addFood(food);
     matches.append(option);
@@ -127,6 +131,7 @@ function closeSearch() {
 }
 
 function addFood(food) {
+  if (food.unavailable) return;
   query.value = "";
   closeSearch();
   $("reset-query").hidden = true;
@@ -151,7 +156,7 @@ document.addEventListener("focusin", event => {
   if (!event.target.closest(".picker")) closeSearch();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "/" && !event.target.matches("input") && !$("modal").open) {
+  if (event.key === "/" && !event.target.matches("input, select, textarea") && !$("view-meal").hidden && !$("modal").open) {
     event.preventDefault();
     query.focus();
   }
@@ -267,7 +272,7 @@ function showTotals(result) {
   $("fiber").textContent = quantity(m?.carbohydrate?.fiber);
   $("sugars").textContent = quantity(m?.carbohydrate?.sugars);
   $("sodium").textContent = quantity(m?.sodium);
-  $("save-button").disabled = $("details-button").disabled = !summary;
+  for (const id of mealButtons) $(id).disabled = !summary;
   [...$("ingredients").children].forEach((row, i) => {
     const kcal = energy(result?.calories[i]);
     row.querySelector(".row-energy").textContent = row.querySelector("small").textContent = kcal;
@@ -293,7 +298,7 @@ function update() {
     else write("draft", []);
     return;
   }
-  $("save-button").disabled = $("details-button").disabled = true;
+  for (const id of mealButtons) $(id).disabled = true;
   pending = setTimeout(async () => {
     try {
       const response = await fetch("/api/meal", {
@@ -324,7 +329,7 @@ new IntersectionObserver(([entry]) => {
 function openDialog(id, title) {
   $("toast").hidden = true;
   closeSearch();
-  for (const section of ["details", "instructions", "save-form", "saved", "dialog-error"]) {
+  for (const section of ["details", "instructions", "save-form", "log-form", "store-form", "saved", "dialog-error"]) {
     $(section).hidden = section !== id;
   }
   $("dialog-title").textContent = title;
@@ -352,24 +357,25 @@ function nutrientGroup(title, values) {
   if (list.children.length) $("details").append(element("h3", title), list);
 }
 
-$("details-button").onclick = () => {
-  const {fat, carbohydrate, protein, sodium, potassium, cholesterol} = summary.macronutrients;
+function showNutrients(total, title, heading) {
+  const {fat, carbohydrate, protein, sodium, potassium, cholesterol} = total.macronutrients;
   $("details").replaceChildren(element("p", "Only reported nutrients are included. Some foods have incomplete labels."));
-  nutrientGroup("Meal totals", {
-    Calories: energy(summary.calories), Protein: protein, Carbohydrates: carbohydrate?.total,
+  nutrientGroup(heading, {
+    Calories: energy(total.calories), Protein: protein, Carbohydrates: carbohydrate?.total,
     Fiber: carbohydrate?.fiber, Sugars: carbohydrate?.sugars, "Other carbohydrate": carbohydrate?.other_carbohydrate,
     "Total fat": fat?.total, "Saturated fat": fat?.saturates, "Trans fat": fat?.trans,
     "Monounsaturated fat": fat?.monounsaturates, "Polyunsaturated fat": fat?.polyunsaturates,
     "Omega-3 fatty acids": fat?.omega_3_fatty_acids, Sodium: sodium, Potassium: potassium, Cholesterol: cholesterol,
   });
   const vitamins = {};
-  for (const [key, value] of Object.entries(summary.micronutrients_percent)) {
+  for (const [key, value] of Object.entries(total.micronutrients_percent)) {
     const label = key.replace("vitamin_", "Vitamin ").replace(/\b[a-z]/g, letter => letter.toUpperCase());
     vitamins[label] = value;
   }
   nutrientGroup("Vitamins & minerals · % daily value", vitamins);
-  openDialog("details", "All nutrients");
-};
+  openDialog("details", title);
+}
+$("details-button").onclick = () => showNutrients(summary, "All nutrients", "Meal totals");
 
 $("save-button").onclick = () => {
   $("save-form").reset();
@@ -432,23 +438,50 @@ $("saved-button").onclick = () => {
   openDialog("saved", "Saved meals");
 };
 
-async function init() {
+// The server rereads the catalog file when it changes, so polling picks up new foods.
+let catalogTag = null;
+let loading = false;
+async function refreshCatalog() {
+  if (loading) return;
+  loading = true;
   try {
-    const response = await fetch("/api/foods");
+    const response = await fetch("/api/foods", {headers: catalogTag ? {"If-None-Match": catalogTag} : {}});
+    if (response.status === 304) return;
     if (!response.ok) throw new Error();
-    for (const food of await response.json()) {
-      catalog.set(food.name, {...food, search: normalize(food.name)});
-    }
-    const hasSample = sample.every(item => catalog.has(item.name));
+    const foods = await response.json();
+    const first = catalogTag === null;
+    catalog.clear();
+    for (const food of foods) catalog.set(food.name, {...food, search: normalize(food.name)});
+    catalogTag = response.headers.get("ETag");
+    document.dispatchEvent(new Event("catalog"));
+    const hasSample = sample.every(item => usable(item.name));
     $("try-example").hidden = !hasSample;
-    const draft = read("draft", null);
-    const useSample = hasSample && draft === null;
-    render(useSample ? sample.slice() : draft || [], useSample);
-    query.placeholder = "Search for a food to add…";
-    query.disabled = false;
+    if (first) {
+      const draft = read("draft", null);
+      const useSample = hasSample && draft === null;
+      error();
+      render(useSample ? sample.slice() : draft || [], useSample);
+      query.placeholder = "Search for a food to add…";
+      query.disabled = false;
+      return;
+    }
+    if (!$("dropdown").hidden) search();
+    // Recalculate without rebuilding the rows, which would interrupt typing.
+    items.forEach(({name}, index) => {
+      const unit = catalog.get(name)?.unit || "";
+      const row = $("ingredients").children[index];
+      row.querySelector(".portion span").textContent = unit;
+      row.querySelector("input").setAttribute("aria-label", name + " amount in " + unit);
+    });
+    if (items.length) update();
   } catch {
+    if (catalogTag !== null) return;
     query.placeholder = "Catalog unavailable";
-    error("Couldn’t load foods. Check the local server and reload the page.");
+    error("Couldn’t load foods. Check the local server. This page will keep retrying.");
+  } finally {
+    loading = false;
   }
 }
-init();
+refreshCatalog();
+setInterval(() => { if (!document.hidden) refreshCatalog(); }, 2000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshCatalog(); });
