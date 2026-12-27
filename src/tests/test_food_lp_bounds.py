@@ -1,6 +1,10 @@
+import csv
+import json
 import math
 import subprocess
 import sys
+from dataclasses import asdict
+from datetime import date, timedelta
 from pathlib import Path
 
 
@@ -10,8 +14,17 @@ sys.path.insert(0, str(SRC_ROOT))
 from inputs.load_configs import load_config
 from models.food import FoodItem
 from models.lp_bounds import LPBounds, LPProfile, NutrientBounds
-from scripts.bound_utils import estimate_maintanence, life_stage_for_age
-from scripts.food_lp import build_lp_bounds, build_lp_inputs
+from models.records import zero_consumption_record
+from scripts.bound_utils import (
+    estimate_maintanence,
+    get_ranges,
+    life_stage_for_age,
+)
+from scripts.food_lp import (
+    build_lp_bounds,
+    build_lp_inputs,
+    report_consumed_foods,
+)
 
 
 MICRONUTRIENTS = (
@@ -140,6 +153,80 @@ def test_dri_ranges_are_added_to_lp_constraints():
 
     assert matrix[digestible_index, 0] == -16
     assert limits[digestible_index] == -130
+
+
+def test_food_consumed_today_reduces_remaining_lp_bounds(tmp_path):
+    config = load_config()
+    intake_path = tmp_path / "food_intake.csv"
+    config["paths"] = {
+        **config["paths"],
+        "food_intake_csv": str(intake_path),
+    }
+    fieldnames = (
+        "date",
+        "item",
+        "amount",
+        "calories",
+        "macronutrients",
+        "micronutrients_percent",
+        "price",
+    )
+
+    def intake_row(record_date, calories, protein, calcium):
+        record = zero_consumption_record(record_date)
+        record.calories = calories
+        record.macronutrients.protein.value = protein
+        record.micronutrients_percent.calcium.value = calcium
+        return {
+            "date": record.date.isoformat(),
+            "item": record.item,
+            "amount": record.amount,
+            "calories": record.calories,
+            "macronutrients": json.dumps(asdict(record.macronutrients)),
+            "micronutrients_percent": json.dumps(
+                asdict(record.micronutrients_percent)
+            ),
+            "price": record.price,
+        }
+
+    with intake_path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerow(intake_row(date.today(), 500, 30, 20))
+        writer.writerow(
+            intake_row(date.today() - timedelta(days=1), 9000, 500, 100)
+        )
+
+    calorie_target = estimate_maintanence(config)
+    remaining_dri_protein = get_ranges(config)["protein"].lower_bound
+    lp_bounds = build_lp_bounds(config)
+
+    assert lp_bounds.nutrients["calories"] == NutrientBounds(
+        calorie_target - 500,
+        calorie_target - 500,
+    )
+    assert remaining_dri_protein == max(
+        0.0,
+        config["metrics"]["weight_kg"] * 0.8 - 30,
+    )
+    assert lp_bounds.nutrients["calcium"] == NutrientBounds(65, 80)
+
+
+def test_consumed_food_report_is_omitted_when_empty(capsys):
+    record = zero_consumption_record(date.today())
+    record.item = "Chicken shawarma wrap"
+    record.amount = 375
+    record.calories = 729
+
+    report_consumed_foods([record])
+    output = capsys.readouterr().out
+    assert "Consumed today:" in output
+    assert "Chicken shawarma wrap" in output
+    assert "375 logged" in output
+    assert "729 kcal" in output
+
+    report_consumed_foods([])
+    assert capsys.readouterr().out == ""
 
 
 def test_food_lp_imports_when_run_by_file_path_outside_source_root(tmp_path):

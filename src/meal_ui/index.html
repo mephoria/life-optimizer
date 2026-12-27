@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Meal calculator · Life Optimizer</title>
+  <title>Life Optimizer</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <script src="/features.js" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -27,9 +28,18 @@
       <button id="saved-button"><svg><use href="#bookmark"/></svg>Saved meals</button>
       <button class="square" id="help-button" aria-label="How it works" title="How it works"><svg><use href="#help"/></svg></button>
     </div>
+    <nav class="wrap" aria-label="Sections">
+      <a href="#meal">Meal</a>
+      <a href="#log">Log</a>
+      <a href="#reports">Reports</a>
+      <a href="#fridge">Fridge</a>
+      <a href="#planner">Planner</a>
+      <a href="#catalog">Catalog</a>
+    </nav>
   </header>
 
   <main class="wrap">
+    <div id="view-meal">
     <div class="intro">
       <div>
         <h1>Meal calculator</h1>
@@ -96,11 +106,197 @@
         </dl>
         <button id="details-button" disabled>View all nutrients<svg><use href="#next"/></svg></button>
         <button id="save-button" class="primary" disabled><svg><use href="#bookmark"/></svg>Save meal</button>
+        <div class="pair">
+          <button id="log-button" class="secondary" disabled>Log this meal</button>
+          <button id="store-button" class="secondary" disabled>Add to fridge</button>
+        </div>
       </section>
     </div>
     <p class="sr-only" role="status" id="announcement"></p>
     <a id="jump" href="#nutrition" hidden>Nutrition summary <strong></strong><svg><use href="#next"/></svg></a>
-    <noscript>Enable JavaScript to use this calculator.</noscript>
+    <noscript>Enable JavaScript to use this page.</noscript>
+    </div>
+
+    <div id="view-log" hidden>
+      <div class="intro"><div><h1>Daily log</h1><p>Record your weight, workouts and food.</p></div></div>
+      <div class="cards">
+        <section class="card">
+          <h2>Weight</h2>
+          <form id="weight-form" class="fields">
+            <label>Date<input type="date" name="date" required></label>
+            <label>Weight<input type="number" name="weight" min="0" step="any" required></label>
+            <label>Unit<select name="unit"><option>lb</option><option>kg</option></select></label>
+            <button class="primary">Log weight</button>
+            <p class="message" role="status"></p>
+          </form>
+          <h3>Recent</h3>
+          <div id="recent-weights"></div>
+        </section>
+        <section class="card">
+          <h2>Workout</h2>
+          <form id="workout-form" class="fields">
+            <label>Date<input type="date" name="date" required></label>
+            <label class="wide">Exercise<input name="exercise" list="exercises" required autocomplete="off"></label>
+            <label>Load<input type="number" name="load" min="0" step="any" required></label>
+            <label>Unit<select name="unit"><option>lb</option><option>kg</option></select></label>
+            <label>Reps<input type="number" name="reps" min="1" step="1" required></label>
+            <label>Sets<input type="number" name="sets" min="1" max="100" step="1" value="1" required></label>
+            <button class="primary">Log workout</button>
+            <p class="message" role="status"></p>
+          </form>
+          <datalist id="exercises"></datalist>
+          <h3>Recent sets</h3>
+          <div id="recent-workouts"></div>
+        </section>
+        <section class="card">
+          <h2>Food</h2>
+          <p class="hint">To log several foods at once, build them in <a href="#meal">Meal</a> and select Log this meal.</p>
+          <form id="food-form" class="fields">
+            <label>Date<input type="date" name="date" required></label>
+            <label class="wide">Food<input name="name" list="food-names" required autocomplete="off"></label>
+            <label>Amount <span id="food-unit"></span><input type="number" name="amount" min="0" step="any" required></label>
+            <button class="primary">Log food</button>
+            <p class="message" role="status"></p>
+          </form>
+          <h3>Logged today</h3>
+          <div id="today-food"></div>
+        </section>
+        <section class="card">
+          <h2>Batch import</h2>
+          <p class="hint">Fill in weight.csv, workouts.csv and food.csv in this folder, then check and import them together.</p>
+          <p class="hint path" id="batch-dir"></p>
+          <form id="batch-form" class="fields">
+            <button class="secondary" value="check">Check sheets</button>
+            <button class="primary" value="import">Import sheets</button>
+            <p class="message" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <div id="view-reports" hidden>
+      <div class="intro"><div><h1>Reports</h1><p>See your daily totals, weight trend and best-value foods.</p></div></div>
+      <div class="cards">
+        <section class="card">
+          <div class="heading"><h2>Day</h2><input type="date" id="report-date" aria-label="Report date"></div>
+          <dl id="day-totals" class="stats"></dl>
+          <button id="day-details" class="secondary">View all nutrients</button>
+          <div id="day-entries"></div>
+          <h3>Recent days</h3>
+          <div id="day-history"></div>
+          <p class="message" id="day-message" role="status"></p>
+        </section>
+        <section class="card">
+          <h2>Weight trend</h2>
+          <p class="hint" id="weight-summary"></p>
+          <div id="weight-chart"></div>
+          <details><summary>Show as table</summary><div id="weight-table"></div></details>
+          <h2 class="next">Workouts</h2>
+          <div id="workout-history"></div>
+        </section>
+        <section class="card full">
+          <div class="heading"><h2>Nutrients per dollar</h2><select id="rank-nutrient" aria-label="Nutrient"></select></div>
+          <div id="ranking"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="view-fridge" hidden>
+      <div class="intro"><div><h1>Fridge</h1><p>Eat a portion of a stored meal and keep track of what is left.</p></div></div>
+      <p class="hint">To store a meal, build it in <a href="#meal">Meal</a> and select Add to fridge.</p>
+      <div class="cards" id="fridge-items"></div>
+    </div>
+
+    <div id="view-planner" hidden>
+      <div class="intro"><div><h1>Diet planner</h1><p>Find foods that cover the rest of today’s targets.</p></div></div>
+      <div class="cards">
+        <section class="card full">
+          <h2>Targets</h2>
+          <p class="hint">These start from config.toml. Changes here apply to this plan only.</p>
+          <form id="plan-form" class="fields">
+            <label>Weight (kg)<input type="number" name="weight_kg" step="any" min="1" required></label>
+            <label>Height (cm)<input type="number" name="height_cm" step="any" min="1" required></label>
+            <label>Age<input type="number" name="age" step="1" min="9" required></label>
+            <label>Gender<select name="gender"><option value="male">Male</option><option value="female">Female</option></select></label>
+            <label>Activity<select name="activity_level"><option value="inactive">Inactive</option><option value="low_active">Low active</option><option value="active">Active</option><option value="very_active">Very active</option></select></label>
+            <label>Protein (g)<input type="number" name="protein_intake" step="any" min="1" required></label>
+            <label>Carbs (% kcal)<input type="number" name="carb_pct" step="any" min="0" max="100" required></label>
+            <label>Fat (% kcal)<input type="number" name="fat_pct" step="any" min="0" max="100" required></label>
+            <button class="primary">Make a plan</button>
+            <p class="message" role="status"></p>
+          </form>
+        </section>
+        <section class="card plan-result" hidden>
+          <h2>Eat next</h2>
+          <p class="hint" id="plan-summary"></p>
+          <div id="plan-foods"></div>
+          <button id="plan-open" class="secondary">Open in Meal</button>
+        </section>
+        <section class="card plan-result" hidden>
+          <h2>Target check</h2>
+          <p class="hint" id="plan-status"></p>
+          <div id="plan-constraints"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="view-catalog" hidden>
+      <div class="intro"><div><h1>Food catalog</h1><p>Browse, add, edit and scrape foods.</p></div></div>
+      <div class="cards">
+        <section class="card">
+          <div class="heading"><h2>Foods</h2><button id="new-food" class="secondary">Add a food</button></div>
+          <input id="catalog-query" class="boxed" type="search" placeholder="Search the catalog…" aria-label="Search the catalog" autocomplete="off">
+          <p class="hint" id="catalog-count" role="status"></p>
+          <div id="catalog-list"></div>
+        </section>
+        <section class="card">
+          <h2 id="editor-title">Add a food</h2>
+          <p class="hint" id="editor-info"></p>
+          <form id="food-editor" class="fields">
+            <label class="wide">Name<input name="name" required maxlength="200" autocomplete="off"></label>
+            <label>Serving size<input type="number" name="serving" min="0" step="any" required></label>
+            <label>Serving unit<input name="serving_unit" value="g" required pattern="[A-Za-z]+" title="Letters only, such as g or ml"></label>
+            <label>Package price ($)<input type="number" name="price" min="0" step="any"></label>
+            <label>Unit price ($)<input type="number" name="comparison_value" min="0" step="any"></label>
+            <label>Unit price is per<input name="comparison_unit" placeholder="e.g. 100g"></label>
+            <h3 class="full">Nutrition per serving</h3>
+            <div id="nutrient-fields" class="fields full"></div>
+            <details class="full"><summary>Vitamins and minerals (% daily value)</summary><div id="micro-fields" class="fields"></div></details>
+            <button class="primary">Save food</button>
+            <p class="message" role="status"></p>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Relabel price units</h2>
+          <p class="hint">Corrects the unit on every entry with this exact name. Prices stay the same.</p>
+          <form id="units-form" class="fields">
+            <label class="wide">Food<input name="name" list="food-names" required autocomplete="off"></label>
+            <label>Only change unit<input name="old_unit" placeholder="Any"></label>
+            <label>New unit<input name="new_unit" placeholder="e.g. / 100g" required></label>
+            <button class="secondary" value="check">Preview</button>
+            <button class="primary" value="save">Save</button>
+            <p class="message" role="status"></p>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Scrape No Frills</h2>
+          <form id="scraper-form" class="fields">
+            <label class="full">Product links, one per line<textarea name="urls" rows="3" required></textarea></label>
+            <button class="secondary">Add to queue</button>
+            <p class="message" role="status"></p>
+          </form>
+          <h3>Queue</h3>
+          <div id="scraper-queue"></div>
+          <div class="pair">
+            <button id="scraper-start" class="primary">Start scraping</button>
+            <button id="scraper-stop" class="secondary">Stop</button>
+          </div>
+          <p class="message" id="scraper-message" role="status"></p>
+          <pre id="scraper-output" hidden></pre>
+        </section>
+      </div>
+      <datalist id="food-names"></datalist>
+    </div>
   </main>
 
   <template id="row">
@@ -124,13 +320,25 @@
       <h3>Read your totals</h3>
       <p>The ring shows the relative weights of protein, carbohydrates and fat. Calories come from each food’s label. A dash means a value wasn’t reported. Totals include only reported amounts, so they may be incomplete.</p>
       <h3>Keep a meal</h3>
-      <p>Your draft and saved meals stay in this browser. Opening a saved meal makes an editable copy. Changes here won’t affect your intake log or fridge.</p>
+      <p>Your draft and saved meals stay in this browser. Opening a saved meal makes an editable copy. Use Log this meal to record it in your intake log, or Add to fridge to store it and eat it in portions.</p>
+      <h3>Other sections</h3>
+      <p>Log records weight, workouts and food. Reports shows totals and trends. Fridge tracks leftovers. Planner suggests what to eat next. Catalog manages foods. These sections save to the project’s data files.</p>
     </div>
     <form id="save-form" hidden>
       <label for="meal-name">Meal name</label>
       <input id="meal-name" required maxlength="80" placeholder="e.g. Weekday lunch" autocomplete="off">
       <p>Saved in this browser on this device.</p>
       <button class="primary">Save meal</button>
+    </form>
+    <form id="log-form" class="fields" hidden>
+      <label class="full">Date<input type="date" name="date" required></label>
+      <button class="primary">Log this meal</button>
+      <p class="message" role="status"></p>
+    </form>
+    <form id="store-form" class="fields" hidden>
+      <label class="full">Meal name<input name="name" required maxlength="80" autocomplete="off"></label>
+      <button class="primary">Add to fridge</button>
+      <p class="message" role="status"></p>
     </form>
     <div id="saved" hidden></div>
     <p id="dialog-error" role="alert" hidden></p>

@@ -10,9 +10,9 @@ if str(SOURCE_ROOT) not in sys.path:
 from inputs.load_configs import load_config, resolve_config_path
 from models.records import zero_consumption_record, ConsumptionRecord
 
-def day_stats(date):
+def day_stats(date, config=None):
     total = zero_consumption_record(date)
-    config = load_config()
+    config = load_config() if config is None else config
     intake_path = resolve_config_path(
         config["paths"]["food_intake_csv"],
         field_name="[paths].food_intake_csv",

@@ -11,7 +11,7 @@ from inputs.load_configs import load_config, resolve_config_path
 from models.food import FoodItem
 
 
-def add_food(product: dict) -> FoodItem:
+def add_food(product: dict, path: str | Path | None = None) -> FoodItem:
     # Check that the entry can be parsed before modifying the file.
     food = FoodItem.from_dict(product)
 
@@ -26,12 +26,15 @@ def add_food(product: dict) -> FoodItem:
     ):
         raise ValueError("Food must have a serving size and valid calories.")
 
-    config = load_config()
-    products_path = resolve_config_path(
-        config["paths"]["products_json"],
-        field_name="[paths].products_json",
-        must_exist=True,
-    )
+    if path is None:
+        config = load_config()
+        products_path = resolve_config_path(
+            config["paths"]["products_json"],
+            field_name="[paths].products_json",
+            must_exist=True,
+        )
+    else:
+        products_path = Path(path)
 
     with products_path.open("r", encoding="utf-8") as f:
         data = json.load(f)

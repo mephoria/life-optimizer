@@ -55,7 +55,15 @@ if str(SOURCE_ROOT) not in sys.path:
 from inputs.load_configs import load_config
 from models.food import FoodItem, parse_foods, extract_measurement, _get_quantity_value
 from models.lp_bounds import LPBounds, LPConstraint, LPProfile, NutrientBounds
-from scripts.bound_utils import estimate_maintanence, get_ranges, life_stage_for_age
+from models.records import ConsumptionRecord
+from scripts.bound_utils import (
+    estimate_maintanence,
+    get_consumed_nutrients,
+    get_consumed_records,
+    get_ranges,
+    life_stage_for_age,
+    remaining_bound,
+)
 
 NUTRIENT_PATHS = {
     "calories": ("calories",),
@@ -203,7 +211,8 @@ def build_lp_bounds(config=None) -> LPBounds:
         total_calories=estimate_maintanence(config),
         **optimization["targets"],
     )
-    dri_ranges = get_ranges(config)
+    consumed_nutrients = get_consumed_nutrients(config)
+    dri_ranges = get_ranges(config, consumed_nutrients=consumed_nutrients)
     nutrient_bounds = {
         nutrient: NutrientBounds()
         for nutrient in LP_NUTRIENT_KEYS
@@ -252,16 +261,28 @@ def build_lp_bounds(config=None) -> LPBounds:
         _merge_nutrient_bounds(
             nutrient_bounds,
             nutrient,
-            lower_bound,
-            upper_bound,
+            remaining_bound(
+                lower_bound,
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
+            remaining_bound(
+                upper_bound,
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
         )
 
     for nutrient in MICRONUTRIENT_KEYS:
         _merge_nutrient_bounds(
             nutrient_bounds,
             nutrient,
-            lower_bound=settings["micronutrient_lower_pct_dv"],
-            upper_bound=settings["micronutrient_upper_pct_dv"],
+            lower_bound=remaining_bound(
+                settings["micronutrient_lower_pct_dv"],
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
+            upper_bound=remaining_bound(
+                settings["micronutrient_upper_pct_dv"],
+                consumed_nutrients.get(nutrient, 0.0),
+            ),
         )
 
     for nutrient, bounds in dri_ranges.items():
@@ -319,10 +340,10 @@ def build_food_row(
     return row
 
 
-def load_unique_foods() -> list:
+def load_unique_foods(path=None) -> list:
     seen = set()
     result = []
-    for item in parse_foods():
+    for item in parse_foods(path):
         if item.name in seen:
             continue
         n = item.nutrients
@@ -494,6 +515,21 @@ def report_constraint_match(
 # Solver
 # --------------------------------------------------------------------------
 
+def report_consumed_foods(records: Sequence[ConsumptionRecord]) -> None:
+    """Print today's logged foods when the intake CSV has any entries."""
+    if not records:
+        return
+
+    print("\nConsumed today:")
+    for record in records:
+        print(
+            f"  {record.item:45s} {record.amount:g} logged, "
+            f"{record.calories:.0f} kcal"
+        )
+    total_calories = sum(record.calories for record in records)
+    print(f"  Total logged calories: {total_calories:.0f} kcal")
+
+
 def _solve_elastic(c, A, b, bounds, violation_weight):
     """Minimize c@x + weight * sum(relative violation).
 
@@ -564,6 +600,7 @@ def solve_with_scipy(
 if __name__ == "__main__":
     config = load_config()
     optimization_config = config["optimization"]
+    consumed_records = get_consumed_records(config)
     lp_bounds = build_lp_bounds(config)
     foods = load_unique_foods()
     A, b, c = build_lp_inputs(foods, lp_bounds)
@@ -571,6 +608,7 @@ if __name__ == "__main__":
     print(f"A shape: {A.shape}")
     print(f"b shape: {b.shape}")
     print(f"c shape: {c.shape}")
+    report_consumed_foods(consumed_records)
     assert A.shape[0] == b.shape[0], "constraint count mismatch between A and b"
     assert A.shape[1] == c.shape[0], "food count mismatch between A and c"
 

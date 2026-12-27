@@ -37,6 +37,41 @@ catalog. Run it before the other cells; later cells use variables it creates.
 Catalog and data paths are configured in
 [`src/inputs/config.toml`](./src/inputs/config.toml).
 
+## Browser interface
+
+Log, plan and manage everything below without the notebook. You need Python 3.10
+or newer, and Chrome if you want to scrape products.
+
+Install the requirements once, from the repository root:
+
+```sh
+# Mac/Linux
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt setuptools
+```
+
+```powershell
+# Windows
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt setuptools
+```
+
+Start the server each time you want to use it:
+
+```sh
+# Mac/Linux
+.venv/bin/python src/scripts/meal_ui.py
+```
+
+```powershell
+# Windows
+.venv\Scripts\python.exe src\scripts\meal_ui.py
+```
+
+Then open <http://127.0.0.1:8765/>. Keep the terminal open while you use it, and
+press Ctrl+C to stop. If the port is busy, add `--port 8766` and open that port.
+Entries are saved to the files in `src/data/`. See [`src/meal_ui/README.md`](./src/meal_ui/README.md).
+
 ## Daily batch logging
 
 Run the batch importer from the repository root:

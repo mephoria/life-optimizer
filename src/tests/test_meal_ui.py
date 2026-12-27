@@ -44,10 +44,37 @@ def catalog(tmp_path, monkeypatch):
 
 def test_ui_reads_backup_without_writing(tmp_path, catalog):
     _, options = catalog
-    assert [(item["name"], item["unit"]) for item in options] == [
+    assert [(item["name"], item["unit"]) for item in options if "unit" in item] == [
         ("Milk powder", "g"), ("Milk", "ml"),
     ]
     assert [p.name for p in tmp_path.iterdir()] == ["products.json.bak"]
+
+
+def test_ui_lists_foods_without_usable_nutrition(catalog):
+    foods, options = catalog
+    assert {"name": "Missing serving", "unavailable": True} in options
+    assert "Missing serving" not in foods
+
+
+def test_catalog_picks_up_changes_without_restart(tmp_path, catalog):
+    live = meal_ui.Catalog()
+    _, _, first_tag = live.current()
+    assert live.current()[2] == first_tag
+
+    # products.json appears after startup and replaces the backup.
+    path = tmp_path / "products.json"
+    data = json.loads(path.with_suffix(".json.bak").read_text(encoding="utf-8"))
+    data["home"]["products"].append(data["home"]["products"][0] | {"name": "New food"})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    foods, body, tag = live.current()
+    assert "New food" in foods and b"New food" in body and tag != first_tag
+
+    # A half-written file keeps the last good catalog, then recovers.
+    path.write_text('{"home": {', encoding="utf-8")
+    assert live.current()[2] == tag
+    data["home"]["products"].append(data["home"]["products"][0] | {"name": "Another food"})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert "Another food" in live.current()[0]
 
 
 def test_ui_uses_exact_food_and_notebook_totals(catalog):
