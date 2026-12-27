@@ -20,7 +20,11 @@ from scripts.bound_utils import (
     get_ranges,
     life_stage_for_age,
 )
-from scripts.food_lp import build_lp_bounds, build_lp_inputs
+from scripts.food_lp import (
+    build_lp_bounds,
+    build_lp_inputs,
+    report_consumed_foods,
+)
 
 
 MICRONUTRIENTS = (
@@ -206,6 +210,23 @@ def test_food_consumed_today_reduces_remaining_lp_bounds(tmp_path):
         config["metrics"]["weight_kg"] * 0.8 - 30,
     )
     assert lp_bounds.nutrients["calcium"] == NutrientBounds(65, 80)
+
+
+def test_consumed_food_report_is_omitted_when_empty(capsys):
+    record = zero_consumption_record(date.today())
+    record.item = "Chicken shawarma wrap"
+    record.amount = 375
+    record.calories = 729
+
+    report_consumed_foods([record])
+    output = capsys.readouterr().out
+    assert "Consumed today:" in output
+    assert "Chicken shawarma wrap" in output
+    assert "375 logged" in output
+    assert "729 kcal" in output
+
+    report_consumed_foods([])
+    assert capsys.readouterr().out == ""
 
 
 def test_food_lp_imports_when_run_by_file_path_outside_source_root(tmp_path):

@@ -84,15 +84,15 @@ def _record_nutrients(record: ConsumptionRecord) -> dict[str, float]:
     return values
 
 
-def get_consumed_nutrients(config=None) -> dict[str, float]:
-    """Return today's logged intake, summed in the LP's nutrient units."""
+def get_consumed_records(config=None) -> list[ConsumptionRecord]:
+    """Return today's food intake records."""
     config = load_config() if config is None else config
     intake_path = resolve_config_path(
         config["paths"]["food_intake_csv"],
         field_name="[paths].food_intake_csv",
     )
     if not intake_path.exists():
-        return {}
+        return []
 
     required_columns = {
         "date",
@@ -102,7 +102,7 @@ def get_consumed_nutrients(config=None) -> dict[str, float]:
         "macronutrients",
         "micronutrients_percent",
     }
-    consumed: dict[str, float] = {}
+    records = []
     today = date.today()
     with intake_path.open("r", newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
@@ -131,14 +131,23 @@ def get_consumed_nutrients(config=None) -> dict[str, float]:
 
             try:
                 record = ConsumptionRecord.from_csv_row(row)
-                nutrients = _record_nutrients(record)
             except (AttributeError, KeyError, TypeError, ValueError) as exc:
                 raise ValueError(
                     f"{intake_path} row {line_number}: invalid food intake "
                     f"record: {exc}"
                 ) from exc
-            for nutrient, amount in nutrients.items():
-                consumed[nutrient] = consumed.get(nutrient, 0.0) + amount
+            records.append(record)
+
+    return records
+
+
+def get_consumed_nutrients(config=None) -> dict[str, float]:
+    """Return today's logged intake, summed in the LP's nutrient units."""
+    consumed: dict[str, float] = {}
+    for record in get_consumed_records(config):
+        nutrients = _record_nutrients(record)
+        for nutrient, amount in nutrients.items():
+            consumed[nutrient] = consumed.get(nutrient, 0.0) + amount
 
     return consumed
 

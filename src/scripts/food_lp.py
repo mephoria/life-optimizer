@@ -55,9 +55,11 @@ if str(SOURCE_ROOT) not in sys.path:
 from inputs.load_configs import load_config
 from models.food import FoodItem, parse_foods, extract_measurement, _get_quantity_value
 from models.lp_bounds import LPBounds, LPConstraint, LPProfile, NutrientBounds
+from models.records import ConsumptionRecord
 from scripts.bound_utils import (
     estimate_maintanence,
     get_consumed_nutrients,
+    get_consumed_records,
     get_ranges,
     life_stage_for_age,
     remaining_bound,
@@ -512,6 +514,21 @@ def report_constraint_match(
 # Solver
 # --------------------------------------------------------------------------
 
+def report_consumed_foods(records: Sequence[ConsumptionRecord]) -> None:
+    """Print today's logged foods when the intake CSV has any entries."""
+    if not records:
+        return
+
+    print("\nConsumed today:")
+    for record in records:
+        print(
+            f"  {record.item:45s} {record.amount:g} logged, "
+            f"{record.calories:.0f} kcal"
+        )
+    total_calories = sum(record.calories for record in records)
+    print(f"  Total logged calories: {total_calories:.0f} kcal")
+
+
 def _solve_elastic(c, A, b, bounds, violation_weight):
     """Minimize c@x + weight * sum(relative violation).
 
@@ -582,6 +599,7 @@ def solve_with_scipy(
 if __name__ == "__main__":
     config = load_config()
     optimization_config = config["optimization"]
+    consumed_records = get_consumed_records(config)
     lp_bounds = build_lp_bounds(config)
     foods = load_unique_foods()
     A, b, c = build_lp_inputs(foods, lp_bounds)
@@ -589,6 +607,7 @@ if __name__ == "__main__":
     print(f"A shape: {A.shape}")
     print(f"b shape: {b.shape}")
     print(f"c shape: {c.shape}")
+    report_consumed_foods(consumed_records)
     assert A.shape[0] == b.shape[0], "constraint count mismatch between A and b"
     assert A.shape[1] == c.shape[0], "food count mismatch between A and c"
 
